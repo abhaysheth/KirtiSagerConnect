@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KirtiSagerConnect.Api/KirtiSagerConnect.Api.csproj" />
+    <Project Path="src/KirtiSagerConnect.Core/KirtiSagerConnect.Core.csproj" />
+    <Project Path="src/KirtiSagerConnect.Infrastructure/KirtiSagerConnect.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KirtiSagerConnect.Tests/KirtiSagerConnect.Tests.csproj" />
+  </Folder>
+</Solution>

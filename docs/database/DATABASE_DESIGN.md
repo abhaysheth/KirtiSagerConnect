@@ -1,0 +1,212 @@
+# Kirtisagar Connect — Database Design
+
+**Version:** 1.0
+**Last Updated:** 2026-11-27
+**ORM:** Entity Framework Core (Code First)
+**Database:** PostgreSQL
+
+---
+
+## 1. Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    Users ||--o| ResidentProfiles : "has one"
+    Users ||--o{ AuthenticationSessions : "has many"
+    Users ||--o{ UserRoles : "has many"
+    Roles ||--o{ UserRoles : "has many"
+
+    Users {
+        uuid Id PK
+        string MobileNumber UK "E.164 format"
+        bool IsMobileVerified
+        bool IsActive
+        datetime CreatedAt
+        datetime UpdatedAt
+    }
+
+    ResidentProfiles {
+        uuid Id PK
+        uuid UserId FK,UK "unique"
+        string FullName
+        string BlockNumber
+        string FlatNumber
+        datetime CreatedAt
+        datetime UpdatedAt
+    }
+
+    OtpChallenges {
+        uuid Id PK
+        string MobileNumber "E.164 format"
+        string OtpHash "hashed OTP"
+        string Purpose "Registration or Login"
+        datetime ExpiresAt
+        int Attempts
+        bool IsConsumed
+        datetime CreatedAt
+    }
+
+    AuthenticationSessions {
+        uuid Id PK
+        uuid UserId FK
+        string RefreshTokenHash "hashed token"
+        datetime CreatedAt
+        datetime ExpiresAt
+        datetime LastUsedAt
+        datetime RevokedAt "nullable"
+        string DeviceInfo "nullable"
+    }
+
+    Roles {
+        uuid Id PK
+        string Name UK
+        string Description
+    }
+
+    UserRoles {
+        uuid Id PK
+        uuid UserId FK
+        uuid RoleId FK
+        datetime AssignedAt
+    }
+```
+
+## 2. Table Details
+
+### 2.1 Users
+
+The core identity record. One row per registered mobile number.
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| Id | UUID | PK, default: `gen_random_uuid()` | |
+| MobileNumber | VARCHAR(20) | NOT NULL, UNIQUE | Stored in E.164 format (e.g., `+919876543210`) |
+| IsMobileVerified | BOOLEAN | NOT NULL, default: `false` | Set to `true` after OTP verification |
+| IsActive | BOOLEAN | NOT NULL, default: `true` | Supports future account suspension |
+| CreatedAt | TIMESTAMPTZ | NOT NULL, default: `now()` | |
+| UpdatedAt | TIMESTAMPTZ | NOT NULL, default: `now()` | Updated on any modification |
+
+**Indexes:**
+- `IX_Users_MobileNumber` — Unique index on `MobileNumber`
+
+### 2.2 ResidentProfiles
+
+Profile information linked 1:1 with a User.
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| Id | UUID | PK, default: `gen_random_uuid()` | |
+| UserId | UUID | NOT NULL, UNIQUE, FK → Users(Id) | One profile per user |
+| FullName | VARCHAR(200) | NOT NULL | |
+| BlockNumber | VARCHAR(20) | NOT NULL | Free-text; not validated against master in R1 |
+| FlatNumber | VARCHAR(20) | NOT NULL | Free-text; not validated against master in R1 |
+| CreatedAt | TIMESTAMPTZ | NOT NULL, default: `now()` | |
+| UpdatedAt | TIMESTAMPTZ | NOT NULL, default: `now()` | |
+
+**Indexes:**
+- `IX_ResidentProfiles_UserId` — Unique index on `UserId`
+
+### 2.3 OtpChallenges
+
+Tracks OTP challenges for both registration and login.
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| Id | UUID | PK, default: `gen_random_uuid()` | Returned to client as `OtpChallengeId` |
+| MobileNumber | VARCHAR(20) | NOT NULL | E.164 format |
+| OtpHash | VARCHAR(255) | NOT NULL | HMAC-SHA256 or bcrypt hash of OTP |
+| Purpose | VARCHAR(20) | NOT NULL | `Registration` or `Login` |
+| ExpiresAt | TIMESTAMPTZ | NOT NULL | Typically `CreatedAt + 5 minutes` |
+| Attempts | INT | NOT NULL, default: `0` | Incremented on each verification attempt |
+| IsConsumed | BOOLEAN | NOT NULL, default: `false` | Set to `true` after successful verification |
+| CreatedAt | TIMESTAMPTZ | NOT NULL, default: `now()` | |
+
+**Indexes:**
+- `IX_OtpChallenges_MobileNumber_Purpose` — Composite index on `(MobileNumber, Purpose)` for lookup
+- `IX_OtpChallenges_ExpiresAt` — For cleanup of expired challenges
+
+**Security rules:**
+- Maximum 3 verification attempts per challenge; after that, challenge is invalidated.
+- OTP expires after 5 minutes.
+- Once consumed (`IsConsumed = true`), cannot be reused.
+- Plaintext OTP is **never** stored.
+
+### 2.4 AuthenticationSessions
+
+Server-side session records for persistent login.
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| Id | UUID | PK, default: `gen_random_uuid()` | |
+| UserId | UUID | NOT NULL, FK → Users(Id) | |
+| RefreshTokenHash | VARCHAR(255) | NOT NULL | SHA-256 hash of the refresh token |
+| CreatedAt | TIMESTAMPTZ | NOT NULL, default: `now()` | |
+| ExpiresAt | TIMESTAMPTZ | NOT NULL | e.g., 30 days from creation |
+| LastUsedAt | TIMESTAMPTZ | NOT NULL | Updated on each session refresh |
+| RevokedAt | TIMESTAMPTZ | NULL | Set when session is revoked (logout) |
+| DeviceInfo | VARCHAR(500) | NULL | User-Agent or device fingerprint |
+
+**Indexes:**
+- `IX_AuthSessions_UserId` — Non-unique index on `UserId`
+- `IX_AuthSessions_RefreshTokenHash` — Unique index for token lookup
+
+**Session lifecycle:**
+- Created on successful registration or login.
+- Refresh token sent as Secure, HttpOnly cookie.
+- `LastUsedAt` updated on each `/auth/me` or token refresh call.
+- `RevokedAt` set on logout; revoked sessions are permanently invalidated.
+- Expired sessions (`ExpiresAt < now()`) are treated as invalid.
+
+### 2.5 Roles (Future-ready)
+
+Pre-seeded roles for RBAC. Retained for future modules but not enforced in registration flow.
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| Id | UUID | PK | |
+| Name | VARCHAR(50) | NOT NULL, UNIQUE | e.g., `Resident`, `SocietyAdmin` |
+| Description | VARCHAR(200) | NULL | |
+
+**Seed data:**
+
+| Name | Description |
+|------|-------------|
+| Resident | Standard resident user |
+| SocietyAdmin | Society administration privileges |
+
+### 2.6 UserRoles
+
+Many-to-many relationship between Users and Roles.
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| Id | UUID | PK | |
+| UserId | UUID | NOT NULL, FK → Users(Id) | |
+| RoleId | UUID | NOT NULL, FK → Roles(Id) | |
+| AssignedAt | TIMESTAMPTZ | NOT NULL, default: `now()` | |
+
+**Indexes:**
+- `IX_UserRoles_UserId_RoleId` — Unique composite index (prevent duplicate assignments)
+
+**Release 1 behavior:** Every new user is automatically assigned the `Resident` role. No admin approval step.
+
+## 3. EF Core Migration Strategy
+
+- Use **Code First** migrations as the authoritative schema mechanism.
+- Initial migration: `InitialCreate` — creates all tables, indexes, and constraints.
+- Seed migration: `SeedRoles` — inserts `Resident` and `SocietyAdmin` roles.
+- All schema changes go through `dotnet ef migrations add <Name>`.
+- `DbContext.OnModelCreating()` defines all relationships, indexes, and constraints.
+
+## 4. Future Schema Extensions (Not in Release 1)
+
+> [!NOTE]
+> These tables/columns are designed for but NOT created in Release 1.
+
+- **Flats** master table — `Id`, `BlockNumber`, `FlatNumber`, `IsActive`
+- **ResidentProfiles.MembershipType** — `Owner`, `Tenant`, `FamilyMember`
+- **ResidentProfiles.MembershipStatus** — `Pending`, `Approved`, `Rejected`, `Suspended`
+- **ResidentProfiles.Occupation** — optional text field
+- **ResidentProfiles.CompanyName** — optional text field
+- **ResidentProfiles.FlatId** — FK → Flats(Id), replacing free-text block/flat
+- **MembershipHistory** table — tracking membership changes over time

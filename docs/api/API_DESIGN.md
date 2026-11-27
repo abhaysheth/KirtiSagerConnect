@@ -1,0 +1,393 @@
+# Kirtisagar Connect — API Design
+
+**Version:** 1.0
+**Last Updated:** 2026-11-27
+**Base URL:** `/api/v1`
+**Authentication:** OTP-based with Secure HttpOnly cookie sessions
+
+---
+
+## 1. API Overview
+
+```mermaid
+flowchart LR
+    subgraph Auth["Authentication Endpoints"]
+        A["POST /auth/send-otp"]
+        B["POST /auth/register"]
+        C["POST /auth/login"]
+        D["GET /auth/me"]
+        E["POST /auth/logout"]
+    end
+
+    A --> B
+    A --> C
+    B --> D
+    C --> D
+    D --> E
+```
+
+## 2. Endpoints
+
+---
+
+### 2.1 POST `/api/v1/auth/send-otp`
+
+**Purpose:** Send a 6-digit OTP to a mobile number for Registration or Login.
+
+**Authentication:** None
+
+**Request Body:**
+```json
+{
+  "mobileNumber": "+919876543210",
+  "purpose": "Registration"
+}
+```
+
+| Field | Type | Required | Validation |
+|-------|------|----------|------------|
+| mobileNumber | string | Yes | Valid E.164 format |
+| purpose | string | Yes | `Registration` or `Login` |
+
+**Business Logic:**
+1. Normalize mobile number to E.164 format.
+2. If `purpose` is `Registration`:
+   - Check if mobile number already exists in `Users` table.
+   - If exists → return `409 Conflict` with message directing to Login.
+3. If `purpose` is `Login`:
+   - Check if mobile number exists in `Users` table.
+   - If not found → return `404 Not Found` with message directing to Register.
+   - Check if account is active.
+   - If not active → return `403 Forbidden`.
+4. Generate a cryptographically random 6-digit OTP.
+5. Hash the OTP (HMAC-SHA256).
+6. Create an `OtpChallenges` record with 5-minute expiry.
+7. Send OTP to mobile number via SMS gateway.
+8. Return the `OtpChallengeId`.
+
+**Rate Limiting:**
+- Max 5 OTP requests per mobile number per 15 minutes.
+- Max 10 OTP requests per IP per 15 minutes.
+
+**Success Response — 200 OK:**
+```json
+{
+  "otpChallengeId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "expiresInSeconds": 300,
+  "message": "OTP sent successfully."
+}
+```
+
+**Error Responses:**
+
+| Code | Condition | Body |
+|------|-----------|------|
+| 400 | Invalid input | `{ "error": "VALIDATION_ERROR", "message": "..." }` |
+| 404 | Login with unregistered mobile | `{ "error": "USER_NOT_FOUND", "message": "No account found. Please register." }` |
+| 409 | Registration with existing mobile | `{ "error": "USER_ALREADY_EXISTS", "message": "An account with this mobile number already exists. Please login." }` |
+| 403 | Account inactive | `{ "error": "ACCOUNT_INACTIVE", "message": "Account is not active." }` |
+| 429 | Rate limit exceeded | `{ "error": "RATE_LIMIT_EXCEEDED", "message": "Too many OTP requests. Try again later." }` |
+
+---
+
+### 2.2 POST `/api/v1/auth/register`
+
+**Purpose:** Verify the registration OTP and create a new user account with resident profile.
+
+**Authentication:** None
+
+**Request Body:**
+```json
+{
+  "fullName": "Abhay Sharma",
+  "blockNumber": "A",
+  "flatNumber": "101",
+  "mobileNumber": "+919876543210",
+  "otpChallengeId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "otp": "123456"
+}
+```
+
+| Field | Type | Required | Validation |
+|-------|------|----------|------------|
+| fullName | string | Yes | 2–200 characters |
+| blockNumber | string | Yes | 1–20 characters |
+| flatNumber | string | Yes | 1–20 characters |
+| mobileNumber | string | Yes | Valid E.164 format |
+| otpChallengeId | string (UUID) | Yes | Valid UUID |
+| otp | string | Yes | Exactly 6 digits |
+
+**Business Logic:**
+1. Normalize mobile number to E.164.
+2. Look up `OtpChallenges` by `otpChallengeId`.
+3. Validate:
+   - Challenge exists and is not consumed.
+   - Challenge purpose is `Registration`.
+   - Challenge mobile number matches request mobile number.
+   - Challenge has not expired (`ExpiresAt > now()`).
+   - Attempts < 3.
+4. Increment `Attempts`.
+5. Verify OTP hash matches.
+   - If mismatch → return `401 Unauthorized`.
+6. Mark challenge as consumed.
+7. Check if mobile number already exists in `Users`.
+   - If exists → return `409 Conflict`.
+8. **Within a transaction:**
+   a. Create `Users` record (`IsMobileVerified = true`, `IsActive = true`).
+   b. Create `ResidentProfiles` record with `FullName`, `BlockNumber`, `FlatNumber`.
+   c. Assign `Resident` role.
+   d. Create `AuthenticationSessions` record.
+9. Set Secure, HttpOnly refresh token cookie.
+10. Return user profile and session info.
+
+**Success Response — 201 Created:**
+```json
+{
+  "user": {
+    "id": "...",
+    "mobileNumber": "+919876543210",
+    "fullName": "Abhay Sharma",
+    "blockNumber": "A",
+    "flatNumber": "101",
+    "isActive": true
+  },
+  "message": "Registration successful."
+}
+```
+
+**Error Responses:**
+
+| Code | Condition | Body |
+|------|-----------|------|
+| 400 | Invalid input / validation failure | `{ "error": "VALIDATION_ERROR", "message": "..." }` |
+| 401 | Invalid OTP | `{ "error": "INVALID_OTP", "message": "The OTP entered is incorrect." }` |
+| 404 | OTP challenge not found | `{ "error": "CHALLENGE_NOT_FOUND", "message": "OTP challenge not found or expired." }` |
+| 409 | Mobile already registered | `{ "error": "USER_ALREADY_EXISTS", "message": "An account with this mobile number already exists." }` |
+| 410 | OTP expired | `{ "error": "OTP_EXPIRED", "message": "OTP has expired. Please request a new one." }` |
+| 429 | Max attempts exceeded | `{ "error": "MAX_ATTEMPTS_EXCEEDED", "message": "Too many incorrect attempts. Request a new OTP." }` |
+
+---
+
+### 2.3 POST `/api/v1/auth/login`
+
+**Purpose:** Verify the login OTP for an existing user and establish an authenticated session.
+
+**Authentication:** None
+
+**Request Body:**
+```json
+{
+  "mobileNumber": "+919876543210",
+  "otpChallengeId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "otp": "123456"
+}
+```
+
+| Field | Type | Required | Validation |
+|-------|------|----------|------------|
+| mobileNumber | string | Yes | Valid E.164 format |
+| otpChallengeId | string (UUID) | Yes | Valid UUID |
+| otp | string | Yes | Exactly 6 digits |
+
+**Business Logic:**
+1. Normalize mobile number to E.164.
+2. Look up `OtpChallenges` by `otpChallengeId`.
+3. Validate:
+   - Challenge exists and is not consumed.
+   - Challenge purpose is `Login`.
+   - Challenge mobile number matches request mobile number.
+   - Challenge has not expired.
+   - Attempts < 3.
+4. Increment `Attempts`.
+5. Verify OTP hash matches.
+   - If mismatch → return `401 Unauthorized`.
+6. Mark challenge as consumed.
+7. Look up `Users` by mobile number.
+   - If not found → return `404 Not Found`.
+   - If not active → return `403 Forbidden`.
+8. Create `AuthenticationSessions` record.
+9. Set Secure, HttpOnly refresh token cookie.
+10. Return user profile and session info.
+
+**Success Response — 200 OK:**
+```json
+{
+  "user": {
+    "id": "...",
+    "mobileNumber": "+919876543210",
+    "fullName": "Abhay Sharma",
+    "blockNumber": "A",
+    "flatNumber": "101",
+    "isActive": true
+  },
+  "message": "Login successful."
+}
+```
+
+**Error Responses:**
+
+| Code | Condition | Body |
+|------|-----------|------|
+| 400 | Invalid input | `{ "error": "VALIDATION_ERROR", "message": "..." }` |
+| 401 | Invalid OTP | `{ "error": "INVALID_OTP", "message": "The OTP entered is incorrect." }` |
+| 403 | Account inactive | `{ "error": "ACCOUNT_INACTIVE", "message": "Account is not active." }` |
+| 404 | User/challenge not found | `{ "error": "...", "message": "..." }` |
+| 410 | OTP expired | `{ "error": "OTP_EXPIRED", "message": "OTP has expired. Please request a new one." }` |
+| 429 | Max attempts exceeded | `{ "error": "MAX_ATTEMPTS_EXCEEDED", "message": "..." }` |
+
+---
+
+### 2.4 GET `/api/v1/auth/me`
+
+**Purpose:** Return the authenticated user's profile and session information. Used by the frontend on app startup to check session validity.
+
+**Authentication:** Required (Secure HttpOnly cookie)
+
+**Request:** No body. Session identified by cookie.
+
+**Business Logic:**
+1. Extract session token from HttpOnly cookie.
+2. Look up `AuthenticationSessions` by token hash.
+3. Validate:
+   - Session exists and is not revoked (`RevokedAt IS NULL`).
+   - Session has not expired (`ExpiresAt > now()`).
+   - Associated user is active.
+4. Update `LastUsedAt`.
+5. Optionally refresh the session token if nearing expiry (sliding window).
+6. Return user profile.
+
+**Success Response — 200 OK:**
+```json
+{
+  "user": {
+    "id": "...",
+    "mobileNumber": "+919876543210",
+    "fullName": "Abhay Sharma",
+    "blockNumber": "A",
+    "flatNumber": "101",
+    "isActive": true,
+    "roles": ["Resident"]
+  },
+  "session": {
+    "expiresAt": "2026-12-27T10:00:00Z",
+    "lastUsedAt": "2026-11-27T10:00:00Z"
+  }
+}
+```
+
+**Error Responses:**
+
+| Code | Condition | Body |
+|------|-----------|------|
+| 401 | No cookie / invalid / expired / revoked session | `{ "error": "UNAUTHORIZED", "message": "Session invalid or expired." }` |
+
+---
+
+### 2.5 POST `/api/v1/auth/logout`
+
+**Purpose:** Revoke the active authentication session and clear the authentication cookie.
+
+**Authentication:** Required (Secure HttpOnly cookie)
+
+**Request:** No body required.
+
+**Business Logic:**
+1. Extract session token from HttpOnly cookie.
+2. Look up `AuthenticationSessions` by token hash.
+3. Set `RevokedAt = now()`.
+4. Clear the HttpOnly cookie in the response (set expired cookie).
+5. Return success.
+
+**Success Response — 200 OK:**
+```json
+{
+  "message": "Logged out successfully."
+}
+```
+
+**Error Responses:**
+
+| Code | Condition | Body |
+|------|-----------|------|
+| 401 | No valid session | `{ "error": "UNAUTHORIZED", "message": "No active session." }` |
+
+---
+
+## 3. Common Standards
+
+### 3.1 Error Response Format
+
+All errors follow a consistent structure:
+```json
+{
+  "error": "ERROR_CODE",
+  "message": "Human-readable description.",
+  "details": {}
+}
+```
+
+The `details` field is optional and may contain field-level validation errors:
+```json
+{
+  "error": "VALIDATION_ERROR",
+  "message": "One or more fields are invalid.",
+  "details": {
+    "fullName": "Full name is required.",
+    "mobileNumber": "Invalid mobile number format."
+  }
+}
+```
+
+### 3.2 Mobile Number Normalization
+
+All mobile numbers are normalized to E.164 format before processing:
+- Input: `9876543210`, `09876543210`, `+919876543210`
+- Stored as: `+919876543210`
+- Default country code: `+91` (India)
+
+### 3.3 Security Headers
+
+All responses include:
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+- `Content-Security-Policy: default-src 'self'`
+
+### 3.4 Cookie Configuration
+
+The authentication cookie is configured as:
+```
+Set-Cookie: ksc_session=<token>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000
+```
+
+| Attribute | Value | Rationale |
+|-----------|-------|-----------|
+| HttpOnly | Yes | Prevents JavaScript access |
+| Secure | Yes | Only sent over HTTPS |
+| SameSite | Lax | CSRF protection while allowing navigation |
+| Max-Age | 2592000 (30 days) | Persistent across browser restarts |
+| Path | / | Available to all app routes |
+
+### 3.5 OTP Security
+
+| Parameter | Value |
+|-----------|-------|
+| OTP Length | 6 digits |
+| OTP Expiry | 5 minutes |
+| Max Attempts | 3 per challenge |
+| Rate Limit | 5 per mobile per 15 min |
+| Storage | HMAC-SHA256 hash only |
+| Reuse | Not allowed (consumed flag) |
+| Replay | Prevented (challenge binding) |
+
+## 4. Future API Endpoints (Not in Release 1)
+
+> [!NOTE]
+> These endpoints are planned for future releases and should NOT be implemented now.
+
+- `GET /api/v1/admin/residents/pending` — List pending registrations
+- `POST /api/v1/admin/residents/{id}/approve` — Approve a registration
+- `POST /api/v1/admin/residents/{id}/reject` — Reject a registration
+- `GET /api/v1/flats` — List all flats from master table
+- `PUT /api/v1/profile/membership` — Update membership type
+- `PUT /api/v1/profile` — Update profile details (occupation, company, etc.)
