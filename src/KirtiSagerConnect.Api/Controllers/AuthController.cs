@@ -82,6 +82,7 @@ public class AuthController : ControllerBase
         }
 
         var response = await _authService.GetCurrentUserAsync(rawToken, cancellationToken);
+        SetSessionCookie(rawToken, response.Session!.ExpiresAt);
         return Ok(response);
     }
 

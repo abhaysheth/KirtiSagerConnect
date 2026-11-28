@@ -33,7 +33,8 @@ public class OtpService : IOtpService
         _timeProvider = timeProvider ?? TimeProvider.System;
 
         var secret = configuration["Security:OtpHmacSecret"]
-                     ?? "KirtiSagerConnect-Dev-Otp-Secret-Key-Change-In-Prod-32Bytes!";
+                     ?? throw new InvalidOperationException("Configure Security:OtpHmacSecret.");
+        if (Encoding.UTF8.GetByteCount(secret) < 32) throw new InvalidOperationException("Use a random OTP key of at least 32 bytes.");
         _hmacKey = Encoding.UTF8.GetBytes(secret);
     }
 
@@ -73,7 +74,16 @@ public class OtpService : IOtpService
         _db.OtpChallenges.Add(challenge);
         await _db.SaveChangesAsync(cancellationToken);
 
-        await _smsService.SendOtpAsync(normalizedMobile, otp, purpose, cancellationToken);
+        try
+        {
+            await _smsService.SendOtpAsync(normalizedMobile, otp, purpose, cancellationToken);
+        }
+        catch (AppException ex) when (ex.ErrorCode == "SMS_UNAVAILABLE")
+        {
+            _db.OtpChallenges.Remove(challenge);
+            await _db.SaveChangesAsync(cancellationToken);
+            throw;
+        }
 
         return new SendOtpResponse
         {

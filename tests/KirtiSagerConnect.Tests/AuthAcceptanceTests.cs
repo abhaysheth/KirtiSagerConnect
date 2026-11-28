@@ -31,7 +31,7 @@ public class FakeSmsService : ISmsService
 
 public class MutableTimeProvider : TimeProvider
 {
-    private DateTimeOffset _utcNow = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
+    private DateTimeOffset _utcNow = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
     public override DateTimeOffset GetUtcNow() => _utcNow;
 
@@ -47,6 +47,7 @@ public class KirtiSagerWebAppFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.UseSetting("Security:OtpHmacSecret", Guid.NewGuid().ToString("N"));
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
@@ -54,7 +55,19 @@ public class KirtiSagerWebAppFactory : WebApplicationFactory<Program>
             services.RemoveAll<AppDbContext>();
 
             services.AddDbContext<AppDbContext>(options =>
-                options.UseInMemoryDatabase(_dbName));
+            {
+                if (int.TryParse(Environment.GetEnvironmentVariable("KSC_TEST_PG_PORT"), out var port))
+                {
+                    var settings = new Npgsql.NpgsqlConnectionStringBuilder
+                    {
+                        Host = "127.0.0.1", Port = port, Username = "ksc_test",
+                        Password = Environment.GetEnvironmentVariable("KSC_TEST_PG_PASSWORD"),
+                        Database = _dbName.ToLowerInvariant(), Pooling = false
+                    };
+                    options.UseNpgsql(settings.ConnectionString);
+                }
+                else options.UseInMemoryDatabase(_dbName);
+            });
 
             services.RemoveAll<ISmsService>();
             services.AddSingleton<ISmsService>(SmsService);
@@ -68,6 +81,7 @@ public class KirtiSagerWebAppFactory : WebApplicationFactory<Program>
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (db.Database.IsRelational()) db.Database.Migrate();
         if (!db.Roles.Any())
         {
             db.Roles.AddRange(

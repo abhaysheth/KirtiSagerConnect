@@ -6,6 +6,27 @@ import { OtpVerificationComponent } from './features/auth/otp-verification/otp-v
 import { HomeDashboardComponent } from './features/dashboard/home-dashboard.component';
 import { ProfileComponent } from './features/profile/profile.component';
 
+const directoryRoutes: Routes = ['businesses', 'vendors'].flatMap((kind) => [
+  ...['new', ...(kind === 'businesses' ? [':id/edit'] : [])].map((path) => ({
+    path: kind + '/' + path,
+    canActivate: [authGuard],
+    data: { kind },
+    loadComponent: () =>
+      import('./features/directory/directory-form.component').then((m) => m.DirectoryFormComponent),
+  })),
+  ...[
+    ['mine', 'mine'],
+    [':id', 'detail'],
+    ['', 'list'],
+  ].map(([path, mode]) => ({
+    path: path ? kind + '/' + path : kind,
+    canActivate: [authGuard],
+    data: { kind, mode },
+    loadComponent: () =>
+      import('./features/directory/directory.component').then((m) => m.DirectoryComponent),
+  })),
+]);
+
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'register', component: RegisterComponent, canActivate: [noAuthGuard] },
@@ -13,5 +34,6 @@ export const routes: Routes = [
   { path: 'verify-otp', component: OtpVerificationComponent, canActivate: [noAuthGuard] },
   { path: 'dashboard', component: HomeDashboardComponent, canActivate: [authGuard] },
   { path: 'profile', component: ProfileComponent, canActivate: [authGuard] },
+  ...directoryRoutes,
   { path: '**', redirectTo: 'dashboard' },
 ];

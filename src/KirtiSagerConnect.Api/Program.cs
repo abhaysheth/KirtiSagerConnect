@@ -38,14 +38,21 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 
 builder.Services.AddOpenApi();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Host=localhost;Database=kirtisagar_connect;Username=postgres;Password=postgres";
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
+    builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection.")));
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<ISmsService, ConsoleSmsService>();
+builder.Services.AddScoped<DirectoryService>();
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Sms:UseDevelopmentSender"))
+{
+    builder.Services.AddScoped<ISmsService, DevelopmentSmsService>();
+}
+else
+{
+    builder.Services.AddHttpClient<ISmsService, AndroidSmsService>(client => client.Timeout = TimeSpan.FromSeconds(10))
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+}
 builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<IAuthService, AuthService>();

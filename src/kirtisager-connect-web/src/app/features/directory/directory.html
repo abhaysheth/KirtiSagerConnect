@@ -1,0 +1,94 @@
+<main class="directory">
+  <nav>
+    <a routerLink="/dashboard">Home</a> /
+    <a [routerLink]="['/', kind]">{{ business ? 'Resident profession' : 'Vendors' }}</a>
+  </nav>
+  <h1>{{ mode === 'detail' ? rows()[0]?.name || 'Listing details' : heading }}</h1>
+  @if (mode !== 'detail') {
+    <nav class="actions">
+      <a mat-flat-button [routerLink]="['/', kind, 'new']">{{
+        business ? '+ Add profession' : '+ Recommend vendor'
+      }}</a>
+      @if (mode !== 'mine') {
+        <a mat-flat-button [routerLink]="['/', kind, 'mine']">{{
+          business ? 'My professions' : 'My Vendor Recommendations'
+        }}</a>
+      }
+    </nav>
+  }
+  @if (mode === 'list') {
+    <form class="search-form" (ngSubmit)="load()">
+      <label>Search<input name="search" [(ngModel)]="q" type="search" /></label>
+      <label
+        >Category<select name="category" [(ngModel)]="category">
+          <option value="">All categories</option>
+          @for (c of categories; track c) {
+            <option [value]="c">{{ c.replaceAll('-', ' ') }}</option>
+          }
+        </select></label
+      >
+      <button mat-button>Search</button>
+    </form>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button (click)="load(page)">Retry</button>
+  } @else if (loading()) {
+    <p role="status">Loading…</p>
+  } @else {
+    <section class="listing-grid" [class.detail]="mode === 'detail'">
+    @for (row of rows(); track row.id) {
+      <article>
+        @if (business) {<span class="type-label">{{row.listingType || 'Business'}}</span>}
+        @if (mode !== 'detail') {
+          <h2>
+            <a [routerLink]="['/', kind, row.id]">{{ row.name }}</a>
+          </h2>
+        }
+        <p>
+          {{ row.category.replaceAll('-', ' ') }}
+          @if (row.active === false) {
+            · Inactive
+          }
+          @if (!business) {
+            · {{ row.count }} recommendation(s)
+          }
+        </p>
+        @if (row.companyName) {<p>{{row.companyName}} · {{row.jobProfession}}</p>}
+        @if (row.address) {<p>{{row.address}}</p>}
+        @if (row.description) {
+          <p>{{ row.description }}</p>
+        }
+        @if (mode === 'detail') {
+          <p>{{ row.mobile }}</p>
+          <nav class="actions">
+            <a mat-flat-button [href]="'tel:' + row.mobile">Call</a>
+            <a
+              mat-button
+              [href]="'https://wa.me/' + row.mobile.slice(1)"
+              target="_blank"
+              rel="noopener noreferrer"
+              >WhatsApp</a
+            >
+          </nav>
+        }
+        @if (mode === 'mine' && business) {
+          <a mat-button [routerLink]="['/businesses', row.id, 'edit']">Edit</a>
+          @if (row.active) {
+            <button mat-button (click)="deactivate(row)">Deactivate</button>
+          }
+        }
+      </article>
+    } @empty {
+      <p>No listings found.</p>
+    }
+    </section>
+    @if (mode === 'list') {
+      <nav class="actions" aria-label="Pagination">
+        <button mat-button [disabled]="page === 1" (click)="load(page - 1)">Previous</button>
+        <span>Page {{ page }}</span
+        ><button mat-button [disabled]="rows().length < 20" (click)="load(page + 1)">Next</button>
+      </nav>
+    }
+  }
+</main>

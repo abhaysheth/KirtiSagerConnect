@@ -16,9 +16,21 @@ public class AppDbContext : DbContext
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
 
+    public DbSet<BusinessListing> Businesses => Set<BusinessListing>();
+    public DbSet<Vendor> Vendors => Set<Vendor>();
+    public DbSet<VendorRecommendation> VendorRecommendations => Set<VendorRecommendation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        var business = modelBuilder.Entity<BusinessListing>();
+        business.HasOne<User>().WithMany().HasForeignKey(b => b.OwnerId);
+        business.HasIndex(b => new { b.Active, b.Category });
+        business.Property(b => b.ListingType).HasDefaultValue("Business");
+        modelBuilder.Entity<Vendor>().HasIndex(v => new { v.Mobile, v.NormalizedName, v.Category }).IsUnique();
+        var recommendation = modelBuilder.Entity<VendorRecommendation>();
+        recommendation.HasOne<User>().WithMany().HasForeignKey(r => r.ResidentId);
+        recommendation.HasIndex(r => new { r.VendorId, r.ResidentId }).IsUnique();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }
