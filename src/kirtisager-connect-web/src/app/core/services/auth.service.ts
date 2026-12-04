@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, catchError, firstValueFrom, map, of, tap } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { BehaviorSubject, Observable, firstValueFrom, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AuthResponse,
@@ -16,6 +16,7 @@ import {
   providedIn: 'root',
 })
 export class AuthService {
+  readonly sessionUnavailable = signal(false);
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiBaseUrl}/auth`;
 
@@ -46,15 +47,18 @@ export class AuthService {
   }
 
   async initializeSession(): Promise<void> {
+    this.sessionUnavailable.set(false);
     try {
       const response = await firstValueFrom(
-        this.http.get<AuthResponse>(`${this.apiUrl}/me`).pipe(
-          catchError(() => of(null))
-        )
+        this.http.get<AuthResponse>(`${this.apiUrl}/me`)
       );
       this.currentUserSubject.next(response?.user ?? null);
-    } catch {
-      this.currentUserSubject.next(null);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        this.currentUserSubject.next(null);
+      } else {
+        this.sessionUnavailable.set(true);
+      }
     }
   }
 

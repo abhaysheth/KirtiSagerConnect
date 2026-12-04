@@ -9,7 +9,7 @@ namespace KirtiSagerConnect.Tests;
 public class DirectoryTests
 {
     private const string Root = "/api/v1/";
-    private static async Task<HttpClient> Resident(KirtiSagerWebAppFactory factory, string mobile)
+    internal static async Task<HttpClient> Resident(KirtiSagerWebAppFactory factory, string mobile)
     {
         var client = factory.CreateClient();
         var challenge = await client.PostAsJsonAsync(Root + "auth/send-otp", new { mobileNumber = mobile, purpose = "Registration" });

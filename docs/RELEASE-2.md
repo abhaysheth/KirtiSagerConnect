@@ -2,6 +2,12 @@
 
 Directory access is for signed-in residents. Publication is immediate after a valid submission. See PROGRESS.md for the Release 1 baseline.
 
+## Final implementation status — 28 November 2026
+
+Completed and committed as bfd0fbd on main. The resident directory is named Resident profession and supports Business, Job and Other. Business entries include optional address and description. Job entries include title, company, profession and contact. ProfessionTypes is a forward migration applied locally. The owner confirmed the interface on laptop and iPhone. Mobile Safari review does not establish installed-PWA verification.
+
+The development OTP sender is explicitly enabled only in Development for local manual testing. Real SMS delivery, production HTTPS and physical PWA installation remain rollout tasks. Release 2.1 stabilization is implemented with Release 3: transactional PostgreSQL OTP consumption, a retry state for unavailable session restoration, API no-store/service-worker exclusions, and Business/Job/Other transition regression tests. See RELEASE-3.md for verification.
+
 ## Data model
 
 | Entity | Fields and invariants |

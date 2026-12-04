@@ -1,6 +1,12 @@
 # Kirtisagar Connect — Architecture Document
 
 **Version:** 1.0
+
+## Release 3 implementation update
+
+The modular monolith now includes Marketplace. Core owns entities, DTOs and IFileStorageService. Infrastructure owns MarketplaceService, MarketplaceImageService, LocalFileStorageService and EF mappings. Api owns session/cookie enforcement, MarketplaceController, per-resident request limits and the hourly cleanup worker. Angular lazy-loads browse/detail/My Listings and create/edit components.
+
+Image bytes live outside the web root; PostgreSQL stores references only. Listing mutations use version tokens; image mutations additionally use per-listing PostgreSQL advisory locks. OTP verification uses a separate per-challenge transaction lock. API responses are no-store and are excluded from service-worker data caching. See ../SECURITY.md and ../RELEASE-3.md for current operational contracts. Diagrams below describe the original Release 1 architecture.
 **Last Updated:** 2026-11-27
 
 ---

@@ -10,6 +10,9 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<MarketplaceListing> MarketplaceListings => Set<MarketplaceListing>();
+    public DbSet<MarketplaceCategory> MarketplaceCategories => Set<MarketplaceCategory>();
+    public DbSet<MarketplaceListingImage> MarketplaceListingImages => Set<MarketplaceListingImage>();
     public DbSet<ResidentProfile> ResidentProfiles => Set<ResidentProfile>();
     public DbSet<OtpChallenge> OtpChallenges => Set<OtpChallenge>();
     public DbSet<AuthenticationSession> AuthenticationSessions => Set<AuthenticationSession>();

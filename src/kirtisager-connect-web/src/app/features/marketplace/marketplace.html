@@ -1,0 +1,56 @@
+<main class="marketplace">
+ <nav class="breadcrumb"><a routerLink="/dashboard">Home</a> / <a routerLink="/marketplace">Marketplace</a></nav>
+ <header class="page-heading"><div><h1>{{mode==='mine'?'My Listings':mode==='detail'?'Listing details':'Resident Marketplace'}}</h1>
+ <p class="muted">Buy, share and exchange within your community.</p></div>
+ <div class="actions"><a mat-flat-button routerLink="/marketplace/new">+ Create Listing</a><a mat-flat-button routerLink="/marketplace/mine">My Listings</a></div></header>
+ @if(error()){<div class="alert alert-error" role="alert">{{error()}} <button mat-button (click)="load(page)">Retry</button></div>}
+ @if(mode!=='detail'){
+ <form class="panel filters" (ngSubmit)="load()">
+  <label class="wide">Search<input name="q" [(ngModel)]="filters['q']" maxlength="120" placeholder="Search titles and descriptions"></label>
+  <label>Listing type<select name="type" [(ngModel)]="filters['listingType']"><option value="">All types</option>@for(t of types;track t.value){<option [value]="t.value">{{t.label}}</option>}</select></label>
+  <label>Category<select name="category" [(ngModel)]="filters['categoryId']"><option value="">All categories</option>@for(c of categories();track c.id){<option [value]="c.id">{{c.name}}</option>}</select></label>
+  <details class="wide"><summary>More filters and sorting</summary><div class="form-grid advanced-filters">
+  <label>Condition<select name="condition" [(ngModel)]="filters['condition']"><option value="">Any condition</option>@for(c of conditions;track c.value){<option [value]="c.value">{{c.label}}</option>}</select></label>
+  <label>Sort<select name="sort" [(ngModel)]="filters['sort']"><option value="newest">Newest first</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label>
+  <label>Minimum price (₹)<input type="number" name="min" min="0" [(ngModel)]="filters['minPrice']"></label>
+  <label>Maximum price (₹)<input type="number" name="max" min="0" [(ngModel)]="filters['maxPrice']"></label>
+  </div></details>
+  @if(mode==='mine'){<label>Status<select name="status" [(ngModel)]="filters['status']"><option value="">All statuses</option>@for(s of ['Active','Reserved','Completed','Expired','Archived'];track s){<option>{{s}}</option>}</select></label>}
+  <div class="actions wide"><button mat-flat-button type="submit" [disabled]="loading()">Search</button><button mat-button type="button" (click)="clear()">Clear filters</button></div>
+ </form>}
+ @if(loading()){<p role="status">Loading Marketplace…</p>}
+ @else if(mode==='detail'){
+  @if(item();as x){<article class="panel detail">
+   <div class="gallery">
+    @if(x.images.length){<img class="hero-image" [src]="x.images[selectedImage()].url" [alt]="x.title">
+    <div class="thumbnails">@for(photo of x.images;track photo.id;let i=$index){<button type="button" (click)="selectedImage.set(i)" [attr.aria-label]="'View photo '+(i+1)" [attr.aria-pressed]="selectedImage()===i"><img [src]="photo.url" alt=""></button>}</div>}
+    @else{<div class="placeholder">No photograph</div>}
+   </div>
+   <div><span class="badge">{{x.status==='Completed'?completionLabel(x.listingType):x.status}}</span>
+    <p class="muted">{{typeLabel(x.listingType)}} · {{x.category}}</p><h2>{{x.title}}</h2><p class="price">{{priceLabel(x)}}</p>
+    @if(x.isNegotiable){<p>Negotiable</p>}@if(x.itemCondition){<p>Condition: {{x.itemCondition==='LikeNew'?'Like New':x.itemCondition}}</p>}
+    <p class="description">{{x.description}}</p>
+    @if(x.expectedExchangeItem){<h3>Would like in exchange</h3><p class="description">{{x.expectedExchangeItem}}</p>}
+    <p>Listed by {{x.ownerName}}</p><p class="muted">Published {{x.publishedAt|date:'mediumDate'}} · Expires {{x.expiresAt|date:'mediumDate'}}</p>
+    @if(eligible(x)){<div class="actions">@if(x.contactPreference!=='WhatsApp'){<a mat-flat-button [href]="'tel:'+x.contactNumber">Call</a>}@if(x.contactPreference!=='Call'){<a mat-flat-button [href]="whatsapp(x)" target="_blank" rel="noopener noreferrer">WhatsApp</a>}</div>}
+    @if(x.isOwner){<div class="actions manage">
+     @if(eligible(x)){<a mat-button [routerLink]="['/marketplace',x.id,'edit']">Edit listing</a>
+      <button mat-button [disabled]="busy()" (click)="change(x,x.status==='Reserved'?'Active':'Reserved')">{{x.status==='Reserved'?'Make active':'Reserve'}}</button>
+      <button mat-button [disabled]="busy()" (click)="change(x,'Completed')">Mark {{completionLabel(x.listingType)}}</button>}
+     @if(x.status==='Expired'){<button mat-button [disabled]="busy()" (click)="change(x,'Renew')">Renew listing</button>}
+     @if(x.status!=='Archived'){<button mat-button [disabled]="busy()" (click)="change(x,'Archived')">Archive</button>}
+    </div>}
+   </div></article>}
+ } @else {
+  <p class="muted" aria-live="polite">{{total()}} {{total()===1?'listing':'listings'}}</p>
+  <div class="listing-grid">@for(x of rows();track x.id){<div><app-marketplace-card [item]="x"/>
+   @if(mode==='mine'){<div class="panel manage"><strong>{{x.status==='Completed'?completionLabel(x.listingType):x.status}}</strong><div class="actions">
+    @if(eligible(x)){<a mat-button [routerLink]="['/marketplace',x.id,'edit']">Edit</a><button mat-button [disabled]="busy()" (click)="change(x,x.status==='Reserved'?'Active':'Reserved')">{{x.status==='Reserved'?'Make active':'Reserve'}}</button><button mat-button [disabled]="busy()" (click)="change(x,'Completed')">Mark {{completionLabel(x.listingType)}}</button>}
+    @if(x.status==='Expired'){<button mat-button [disabled]="busy()" (click)="change(x,'Renew')">Renew</button>}
+    @if(x.status!=='Archived'){<button mat-button [disabled]="busy()" (click)="change(x,'Archived')">Archive</button>}
+   </div></div>}
+  </div>}@empty{<div class="panel"><h2>No listings found</h2><p>Try changing your filters, or create a listing to share with your neighbours.</p></div>}</div>
+  @if(total()>12){<nav class="pagination" aria-label="Marketplace pages"><button mat-button [disabled]="page===1" (click)="load(page-1)">Previous</button><span>Page {{page}}</span><button mat-button [disabled]="page*12>=total()" (click)="load(page+1)">Next</button></nav>}
+ }
+ <p class="guidelines">Community guidelines: No illegal items, scams, counterfeit goods or inappropriate content. Check the item and agree arrangements directly with the owner.</p>
+</main>

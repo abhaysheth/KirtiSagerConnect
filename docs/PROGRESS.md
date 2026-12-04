@@ -1,4 +1,18 @@
-# Release 2 implementation ? 27 November 2026
+# Current status — 3 December 2026
+
+Release 2 implementation is complete at bfd0fbd, including Resident profession types, responsive cards, typography and local ProfessionTypes migration. Git was clean on main at the start of the Release 3 review.
+
+Release 3 implementation is complete in the working tree. Approval was received for all implementation phases. Marketplace includes four listing types, private images, conditional forms, ownership, filters/pagination, lifecycle/expiry and Home/Profile navigation. Release 2.1 fixes OTP concurrency and offline session restoration.
+
+Final verification: .NET build passed with zero warnings/errors; Angular production build passed; 27 backend tests passed on disposable PostgreSQL 18.7, including concurrent OTP consumption, concurrent photo uploads and migration preservation of existing synthetic resident/profession/vendor rows. Twelve Angular tests passed. The default InMemory run passed 26 tests before the PostgreSQL-only migration test was added; PostgreSQL-only assertions require the relational test environment.
+
+A real Chrome desktop/390px-mobile journey passed registration, publishing with a photo, reserve/reactivate, listing-type edit, offline-session retry, completion/archive, private-image authorization and logout. Screenshots were inspected. API and image responses are no-store; generated service-worker configuration includes static assets only and excludes API navigation fallback. Physical iOS installation and live SMS delivery remain unverified.
+
+On 3 December 2026, a private pg_dump backup was created before applying ResidentMarketplace to the local development database. The forward migration completed successfully without resetting existing data.
+
+The local database password and historical OTP key must be rotated wherever actually used. Values are intentionally omitted. No commit, push or public deployment was performed. See RELEASE-3.md and SECURITY.md for handover and rollout prerequisites. The sections below are historical evidence.
+
+# Release 2 implementation — 27 November 2026
 
 **Completed.** Added authenticated resident business and vendor directories, owner-only listing changes, private personal views, explicit shared-number confirmation, independent recommendations and aggregate counts. Angular Material is installed. The additive EF migration was exercised on a disposable PostgreSQL 18.7 instance. The development proxy now targets the API launch profile.
 

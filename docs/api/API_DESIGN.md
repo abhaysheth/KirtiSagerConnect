@@ -1,6 +1,31 @@
 # Kirtisagar Connect — API Design
 
 **Version:** 1.0
+
+## Release 3 Marketplace contracts
+
+All routes below are under /api/v1/marketplace, require an active session and return Cache-Control: no-store. Mutations require X-KSC-Request: 1. Unknown JSON fields are rejected; ownership always comes from the session.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | /categories | Active seeded database categories |
+| GET | /listings | Visible Active/Reserved entries, excluding elapsed expiry |
+| GET | /listings/mine | Owner history, optionally filtered by status |
+| GET | /listings/{id} | Visible detail or owner's historical detail |
+| POST | /listings | Validate and publish immediately; 201 with Location |
+| PUT | /listings/{id} | Edit own Active/Reserved entry with version |
+| PATCH | /listings/{id}/status | Body: status and version |
+| POST | /listings/{id}/renew | Body: version; expired entries only |
+| POST | /listings/{id}/images | Multipart file and version; returns updated listing |
+| DELETE | /listings/{id}/images/{imageId}?version=... | Remove own editable image reference |
+| PUT | /listings/{id}/images/order | Body: imageIds (complete ordered set) and version |
+| GET | /listings/{id}/images/{imageId} | Authorized private JPEG response |
+
+Browse query: q, categoryId, listingType, condition, minPrice, maxPrice, sort (newest/price-asc/price-desc), page (1–10000), pageSize (1–50; default 12). Mine also accepts status. Response: items, total, page, pageSize. Null-price entries sort last. Prices are INR.
+
+Listing input includes listingType, categoryId, title, description, price, isNegotiable, itemCondition, expectedExchangeItem, contactNumber, whatsAppNumber, contactPreference, and version on edits. Listing types: ForSale/GiveAway/LookingToBuy/Exchange. Conditions: New/LikeNew/Good/Fair. Contact preference: Call/WhatsApp/Both. Omitted contact defaults to registered mobile; alternate values must normalize to E.164.
+
+400 indicates validation/invalid transition, 401 invalid session, 403 missing mutation header, 404 unavailable/nonowned resource, 409 stale version and 429 submission limit. Owners can archive historical entries; only expired entries renew. Other residents cannot see completed, expired or archived records/photos. See ../RELEASE-3.md for conditional validation and lifecycle details.
 **Last Updated:** 2026-11-27
 **Base URL:** `/api/v1`
 **Authentication:** OTP-based with Secure HttpOnly cookie sessions

@@ -44,6 +44,10 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<DirectoryService>();
+builder.Services.AddScoped<MarketplaceService>();
+builder.Services.AddScoped<MarketplaceImageService>();
+builder.Services.AddSingleton<IFileStorageService, LocalFileStorageService>();
+builder.Services.AddHostedService<KirtiSagerConnect.Api.Services.MarketplaceCleanup>();
 if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Sms:UseDevelopmentSender"))
 {
     builder.Services.AddScoped<ISmsService, DevelopmentSmsService>();
@@ -79,6 +83,8 @@ app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["X-Frame-Options"] = "DENY";
+    if (context.Request.Path.StartsWithSegments("/api"))
+        context.Response.Headers.CacheControl = "no-store";
     await next();
 });
 

@@ -1,0 +1,38 @@
+<main class="marketplace form-page">
+ <nav class="breadcrumb"><a routerLink="/marketplace">← Back to Marketplace</a></nav>
+ <header class="page-heading"><div><h1>{{listing()?'Edit listing':'Create a listing'}}</h1><p class="muted">Give useful things a new home in your community.</p></div></header>
+ @if(error()){<div class="alert alert-error" role="alert">{{error()}}</div>}
+ @if(notice()){<p role="status">{{notice()}}</p>}
+ @if(loading()){<p role="status">Loading form…</p>}
+ @else {
+ <form #form="ngForm" (ngSubmit)="save()">
+ <fieldset class="panel" [disabled]="busy()"><legend>1. What would you like to do?</legend>
+  <div class="type-options">@for(t of types;track t.value){<button mat-stroked-button type="button" [attr.aria-pressed]="input.listingType===t.value" (click)="changeType(t.value)">{{t.label}}</button>}</div>
+ </fieldset>
+ <fieldset class="panel form-grid" [disabled]="busy()"><legend>2. Item details</legend>
+  <label class="wide">Title<input name="title" [(ngModel)]="input.title" required minlength="2" maxlength="120" placeholder="For example: Wooden study desk"></label>
+  <label>Category<select name="category" [(ngModel)]="input.categoryId" required><option value="" disabled>Choose a category</option>@for(c of categories();track c.id){<option [value]="c.id">{{c.name}}</option>}</select></label>
+  <label>{{input.listingType==='LookingToBuy'?'Preferred condition (optional)':'Item condition'}}<select name="condition" [(ngModel)]="input.itemCondition" [required]="input.listingType!=='LookingToBuy'"><option [ngValue]="null">Choose a condition</option>@for(c of conditions;track c.value){<option [ngValue]="c.value">{{c.label}}</option>}</select></label>
+  @if(input.listingType!=='GiveAway'){
+   <label>{{input.listingType==='LookingToBuy'?'Budget (optional)':input.listingType==='Exchange'?'Additional value (optional)':'Price'}} (₹)<input name="price" type="number" [(ngModel)]="input.price" [required]="input.listingType==='ForSale'" [min]="input.listingType==='ForSale'?0.01:0" max="9999999999.99" step="0.01"></label>
+  }@else{<p class="hint">Give Away listings are always free.</p>}
+  @if(input.listingType==='ForSale'){<label class="checkbox"><input name="negotiable" type="checkbox" [(ngModel)]="input.isNegotiable">Price is negotiable</label>}
+  @if(input.listingType==='Exchange'){<label class="wide">What would you like in exchange?<textarea name="exchange" [(ngModel)]="input.expectedExchangeItem" required maxlength="1000"></textarea></label>}
+  <label class="wide">Description<textarea name="description" [(ngModel)]="input.description" required minlength="5" maxlength="3000" placeholder="Describe the item, its condition and any useful details."></textarea><span class="hint">{{input.description.length}} / 3000 characters</span></label>
+ </fieldset>
+ <fieldset class="panel" [disabled]="busy()"><legend>3. Photographs (optional)</legend>
+  <p class="hint">Up to five photos. JPEG, PNG or WebP, 5 MB each. For iPhone HEIC photos, export as JPEG first. The first photo is the cover.</p>
+  @if(listing();as x){<div class="preview-grid">@for(photo of x.images;track photo.id;let i=$index){<div class="preview"><img [src]="photo.url" [alt]="'Saved photo '+(i+1)"><div class="actions">@if(i>0){<button mat-button type="button" (click)="primary(photo.id)">Make cover</button>}@else{<span class="hint">Cover</span>}<button mat-button type="button" (click)="removePhoto(photo.id)">Remove</button></div></div>}</div>}
+  <label>+ Add photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="select($event)" [disabled]="busy()||selections().length+(listing()?.images?.length??0)>=5"></label>
+  <div class="preview-grid">@for(photo of selections();track photo.url;let i=$index){<div class="preview"><img [src]="photo.url" [alt]="'Selected photo '+(i+1)"><div class="actions">@if(i>0){<button mat-button type="button" (click)="moveSelection(i)">Move earlier</button>}<button mat-button type="button" (click)="removeSelection(i)">Remove</button></div></div>}</div>
+ </fieldset>
+ <fieldset class="panel form-grid" [disabled]="busy()"><legend>4. Contact details</legend>
+  <p class="hint wide">These contact details and your display name are visible to signed-in users. Your registered mobile is filled in by default. Only enter an alternate number that you are happy to share.</p>
+  <label>Contact mobile<input name="contact" type="tel" [(ngModel)]="input.contactNumber" required maxlength="30" autocomplete="tel"></label>
+  <label>Contact preference<select name="preference" [(ngModel)]="input.contactPreference"><option>Both</option><option>Call</option><option>WhatsApp</option></select></label>
+  @if(input.contactPreference!=='Call'){<label class="wide">WhatsApp mobile (optional)<input name="whatsapp" type="tel" [(ngModel)]="input.whatsAppNumber" maxlength="30" placeholder="Leave blank to use contact mobile"></label>}
+ </fieldset>
+ <p class="guidelines">Listings publish immediately and normally expire after 30 days. No illegal items, scams, counterfeit goods or inappropriate content. Never include private documents in photographs.</p>
+ <div class="actions"><button mat-flat-button type="submit" [disabled]="busy()||form.invalid">{{busy()?'Saving…':listing()?'Save changes and photos':'Publish listing'}}</button><a mat-button [routerLink]="listing()?['/marketplace',listing()!.id]:['/marketplace']">Cancel</a></div>
+ </form>}
+</main>

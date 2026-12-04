@@ -134,6 +134,236 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                     b.ToTable("Businesses");
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("MarketplaceCategories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000001"),
+                            DisplayOrder = 0,
+                            IsActive = true,
+                            Name = "Furniture"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000002"),
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            Name = "Electronics"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000003"),
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            Name = "Home Appliances"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000004"),
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            Name = "Baby & Kids"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000005"),
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            Name = "Books & Education"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000006"),
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            Name = "Vehicles & Accessories"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000007"),
+                            DisplayOrder = 6,
+                            IsActive = true,
+                            Name = "Sports & Fitness"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000008"),
+                            DisplayOrder = 7,
+                            IsActive = true,
+                            Name = "Fashion & Accessories"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000009"),
+                            DisplayOrder = 8,
+                            IsActive = true,
+                            Name = "Home & Kitchen"
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000010"),
+                            DisplayOrder = 9,
+                            IsActive = true,
+                            Name = "Other"
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceListing", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ContactNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("ContactPreference")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)");
+
+                    b.Property<string>("ExpectedExchangeItem")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsNegotiable")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("ItemCondition")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ListingType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OwnerResidentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateTimeOffset>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WhatsAppNumber")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerResidentId", "Status");
+
+                    b.HasIndex("CategoryId", "ListingType", "Price");
+
+                    b.HasIndex("Status", "ExpiresAt", "PublishedAt");
+
+                    b.ToTable("MarketplaceListings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Marketplace_Enums", "\"ListingType\" BETWEEN 1 AND 4 AND \"Status\" BETWEEN 1 AND 5 AND \"ContactPreference\" BETWEEN 1 AND 3 AND (\"ItemCondition\" IS NULL OR \"ItemCondition\" BETWEEN 1 AND 4)");
+
+                            t.HasCheckConstraint("CK_Marketplace_Price", "\"Price\" IS NULL OR \"Price\" >= 0");
+
+                            t.HasCheckConstraint("CK_Marketplace_Type", "(\"ListingType\" <> 1 OR (\"Price\" > 0 AND \"Price\" IS NOT NULL AND \"ItemCondition\" IS NOT NULL)) AND (\"ListingType\" <> 2 OR (\"Price\" = 0 AND \"Price\" IS NOT NULL AND NOT \"IsNegotiable\" AND \"ItemCondition\" IS NOT NULL)) AND (\"ListingType\" <> 4 OR (\"ItemCondition\" IS NOT NULL AND length(trim(\"ExpectedExchangeItem\")) > 0 AND \"ExpectedExchangeItem\" IS NOT NULL))");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceListingImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("MarketplaceListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("MarketplaceListingId", "DisplayOrder")
+                        .IsUnique();
+
+                    b.ToTable("MarketplaceListingImages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Marketplace_ImageOrder", "\"DisplayOrder\" BETWEEN 0 AND 4 AND \"FileSize\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.OtpChallenge", b =>
                 {
                     b.Property<Guid>("Id")
@@ -407,6 +637,34 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceListing", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.MarketplaceCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerResidentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceListingImage", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.MarketplaceListing", null)
+                        .WithMany("Images")
+                        .HasForeignKey("MarketplaceListingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.ResidentProfile", b =>
                 {
                     b.HasOne("KirtiSagerConnect.Core.Entities.User", "User")
@@ -452,6 +710,11 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceListing", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.Role", b =>

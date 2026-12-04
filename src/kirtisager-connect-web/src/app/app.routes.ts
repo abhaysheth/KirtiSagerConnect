@@ -28,6 +28,7 @@ const directoryRoutes: Routes = ['businesses', 'vendors'].flatMap((kind) => [
 ]);
 
 export const routes: Routes = [
+  { path: 'connection', loadComponent: () => import('./core/connection.component').then(m => m.ConnectionComponent) },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'register', component: RegisterComponent, canActivate: [noAuthGuard] },
   { path: 'login', component: LoginComponent, canActivate: [noAuthGuard] },
@@ -35,5 +36,13 @@ export const routes: Routes = [
   { path: 'dashboard', component: HomeDashboardComponent, canActivate: [authGuard] },
   { path: 'profile', component: ProfileComponent, canActivate: [authGuard] },
   ...directoryRoutes,
+  ...['new', ':id/edit'].map(path => ({
+    path: 'marketplace/' + path, canActivate: [authGuard],
+    loadComponent: () => import('./features/marketplace/marketplace-form.component').then(m => m.MarketplaceFormComponent),
+  })),
+  ...[['mine', 'mine'], [':id', 'detail'], ['', 'list']].map(([path, mode]) => ({
+    path: path ? 'marketplace/' + path : 'marketplace', canActivate: [authGuard], data: { mode },
+    loadComponent: () => import('./features/marketplace/marketplace.component').then(m => m.MarketplaceComponent),
+  })),
   { path: '**', redirectTo: 'dashboard' },
 ];

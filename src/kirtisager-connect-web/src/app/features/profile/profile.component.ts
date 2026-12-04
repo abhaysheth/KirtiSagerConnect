@@ -16,6 +16,7 @@ import { AuthService } from '../../core/services/auth.service';
       </header>
 
       <main class="main-content">
+        <p><a routerLink="/marketplace/mine">My Marketplace Listings</a></p>
         @if (user$ | async; as user) {
           <section class="profile-card">
             <div class="avatar-circle" aria-hidden="true">

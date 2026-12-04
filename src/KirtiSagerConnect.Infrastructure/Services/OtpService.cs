@@ -100,6 +100,13 @@ public class OtpService : IOtpService
         OtpPurpose expectedPurpose,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _db.Database.IsNpgsql()
+            ? await _db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        if (transaction != null)
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({challengeId.ToString()}, 0))", cancellationToken);
+
         var challenge = await _db.OtpChallenges
             .FirstOrDefaultAsync(o => o.Id == challengeId, cancellationToken);
 
@@ -136,6 +143,7 @@ public class OtpService : IOtpService
         if (!isMatch)
         {
             await _db.SaveChangesAsync(cancellationToken);
+            if (transaction != null) await transaction.CommitAsync(cancellationToken);
             if (challenge.Attempts >= MaxVerificationAttempts)
             {
                 throw new AppException(429, "MAX_ATTEMPTS_EXCEEDED", "Too many incorrect attempts. Please request a new OTP.");
@@ -145,6 +153,7 @@ public class OtpService : IOtpService
 
         challenge.IsConsumed = true;
         await _db.SaveChangesAsync(cancellationToken);
+        if (transaction != null) await transaction.CommitAsync(cancellationToken);
     }
 
     private string ComputeOtpHash(string otp)

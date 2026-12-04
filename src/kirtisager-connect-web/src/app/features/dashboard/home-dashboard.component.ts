@@ -37,6 +37,7 @@ import { AuthService } from '../../core/services/auth.service';
           <div class="modules-grid">
             <a class="module-card" routerLink="/businesses"><h3>Resident profession</h3></a>
             <a class="module-card" routerLink="/vendors"><h3>Trusted Vendors</h3></a>
+            <a class="module-card" routerLink="/marketplace"><h3>Resident Marketplace</h3></a>
             @for (mod of modules; track mod.title) {
               <div class="module-card">
                 <span class="module-icon" aria-hidden="true">{{ mod.icon }}</span>

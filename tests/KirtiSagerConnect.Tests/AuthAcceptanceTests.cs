@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace KirtiSagerConnect.Tests;
 
@@ -47,6 +48,8 @@ public class KirtiSagerWebAppFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.ConfigureLogging(logging => logging.ClearProviders().AddConsole().SetMinimumLevel(LogLevel.Error));
+        builder.UseSetting("Marketplace:StorageRoot", Path.Combine(Path.GetTempPath(), "ksc-marketplace-tests", _dbName));
         builder.UseSetting("Security:OtpHmacSecret", Guid.NewGuid().ToString("N"));
         builder.ConfigureServices(services =>
         {
@@ -82,6 +85,7 @@ public class KirtiSagerWebAppFactory : WebApplicationFactory<Program>
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         if (db.Database.IsRelational()) db.Database.Migrate();
+        else db.Database.EnsureCreated();
         if (!db.Roles.Any())
         {
             db.Roles.AddRange(

@@ -1,6 +1,14 @@
 # Kirtisagar Connect — Database Design
 
 **Version:** 1.0
+
+## Release 3 schema update
+
+Forward migration 20261128195946_ResidentMarketplace adds MarketplaceCategories (ten seeded active categories), MarketplaceListings (User owner and category foreign keys) and MarketplaceListingImages (private storage references).
+
+Prices use numeric(12,2), timestamps use timestamp with time zone, and Version is a GUID concurrency token. Status/expiry/publication, category/type/price and owner/status indexes support browsing. Enum, price/type and image-order check constraints enforce invariants. Unique listing/order slots 0–4 bound image count. Foreign keys restrict destructive deletion.
+
+Status values: Active=1, Reserved=2, Completed=3, Expired=4, Archived=5. Active/Reserved records with ExpiresAt at or before current UTC time are treated as Expired in reads, even without a cleanup job. Ordinary endpoints never permanently delete listings. PostgreSQL 18.7 upgrade and constraint tests passed with synthetic prior-release records preserved. Existing applied migrations remain unchanged.
 **Last Updated:** 2026-11-27
 **ORM:** Entity Framework Core (Code First)
 **Database:** PostgreSQL
