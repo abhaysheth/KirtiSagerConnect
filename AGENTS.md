@@ -16,6 +16,8 @@ Use EF Core Code First and database constraints for invariants. Add forward migr
 
 ## Workflow and scope
 
+Release 5 Notices, Events and Carpool implementation is approved; follow docs/RELEASE-5.md. This supersedes the older notices/events deferral below. Reuse existing roles for locally assigned NoticePublisher; registration never grants it. Check current capability on every official-content write. Preserve Release 1–4 and all existing maintenance commands. Extend image reconciliation to all modules before enabling new uploads. Release 4 is committed locally as de16687; do not push or commit Release 5 without explicit instruction.
+
 Read docs/PROGRESS.md for actual verification and docs/RELEASE-2.md for approved directory behavior. Preserve registration, login, session restoration, logout, profile and dashboard. Obtain Abhay's approval before making major architectural changes, adopting paid services or deploying publicly.
 
 After each significant phase build both applications, run relevant backend and frontend suites, and record commands, results, failures and unverified behavior in docs/PROGRESS.md. Exercise relational constraints against a disposable PostgreSQL 18 database and browser behavior against an isolated test API. Update docs/RELEASE-2.md when approved scope or contracts change.

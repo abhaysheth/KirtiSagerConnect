@@ -2,6 +2,36 @@
 
 **Version:** 1.0
 
+## Release 5 contracts
+
+All routes below are relative to /api/v1, require active cookie sessions and return no-store. Writes require X-KSC-Request: 1. Unknown JSON fields are rejected; owner/organizer/publisher IDs come from the session. Scoped ProblemDetails includes code/status/detail. Use 400 validation (including existing image decoder failures), 401 invalid session, 403 missing publisher/CSRF permission, 404 unavailable content, 409 version/capacity/retry conflict, 413 oversized request and 429 rate limit. Pages default to 12, cap at 50, and page numbers cap at 10000.
+
+| Method/path | Behavior |
+| --- | --- |
+| GET /dashboard/summary | unreadNoticeCount, importantNotice, upcomingEvent, canPublishNotices; no participant/contact data |
+| GET /notices; /notices/manage | Active feed or publisher history; q/category/priority/isRead/page/pageSize |
+| GET /notices/{id}; /notices/unread-count | Visible detail or current active unread count |
+| POST /notices; PUT /notices/{id} | category/priority/title/description/isPinned/expiresAt/clientRequestId; concurrencyVersion on edit |
+| PATCH /notices/{id}/status | concurrencyVersion; terminal archive |
+| PUT /notices/{id}/read | Idempotent current-user read mark; returns unreadCount |
+| GET /events; /events/mine; /events/attending; /events/manage | q/category/isOfficial/period=upcoming,ongoing,past,all/participation=Going,Interested/page/pageSize; manage is publisher-only |
+| GET /events/{id} | Detail, permitted contact, counts, myParticipation, canManage/canEdit/canParticipate and photos |
+| POST /events; PUT /events/{id} | isOfficial/category/title/description/venue/startsAt/endsAt/rsvpDeadline/maximumParticipants/contactPreference/clientRequestId/version; type immutable after creation |
+| PATCH /events/{id}/status | status=Cancelled,Archived and concurrencyVersion |
+| PUT /events/{id}/participation; DELETE same | status=Going,Interested or withdrawal; returns updated event/counts/current choice |
+| GET /carpool/listings; /carpool/listings/mine | pickup/destination/listingType/scheduleType/status/page/pageSize |
+| GET /carpool/listings/{id} | Detail with explicit contact consent and nextDeparture in UTC |
+| POST /carpool/listings; PUT /carpool/listings/{id} | listingType/scheduleType/pickupLocation/destination/departureDate/departureTime/recurringWeekdays/returnTime/seats/costSharingPreference/description/contactPreference/clientRequestId/version |
+| PATCH /carpool/listings/{id}/status | status=Closed,Archived and concurrencyVersion |
+| POST /carpool/listings/{id}/renew | concurrencyVersion; expired recurring owner listings only |
+| POST /events/{id}/reports; /carpool/listings/{id}/reports | reason/optional description; idempotent private receipt; resident events only |
+
+In the table, version means the JSON property concurrencyVersion. Create retries reuse clientRequestId and identical canonical content; changed content with the same key conflicts. Event times are ISO-8601 instants; carpool uses date YYYY-MM-DD, time HH:mm:ss and weekday mask Sunday=1…Saturday=64, interpreted in Asia/Kolkata. Contact choice None/Call/WhatsApp/Both; events default None and carpool rejects None. List responses omit phone numbers and participant identities.
+
+Notice sorting: pinned, priority, published descending, ID. Events sort start ascending (past descending), ID. Carpool sorts computed next local departure date/time, ID; owner history newest. Only Going consumes a place; event transactions serialize capacity/lifecycle and repeat requests never consume duplicates. Notice expiry and ride expiry work without a worker. Archived history is restricted to the owner or current official-content publisher.
+
+For both /notices/{id}/images and /events/{id}/images: GET lists private photo descriptors; POST multipart file/concurrencyVersion/clientRequestId uploads; GET /{imageId} reads authorized bytes; DELETE /{imageId} uses If-Match version. Notices also PUT /images/order with complete imageIds/concurrencyVersion. Notices allow three images, events one replaceable cover; 5 MB input, JPEG/PNG/WebP decoding/re-encoding. Mutations return updated parent/version. Carpool has no image routes. There is no permission-assignment or resident report-reading endpoint.
+
 ## Release 4 Community contracts
 
 Base /api/v1/community. All requests require active cookie authentication; writes require X-KSC-Request: 1. Responses are no-store/nosniff. Community errors use application/problem+json (status/title/detail/instance/code; validation responses include errors). Existing API error contracts remain unchanged.

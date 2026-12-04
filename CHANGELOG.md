@@ -1,6 +1,17 @@
 # Changelog
 
-## Release 4 — 4 December 2026 (uncommitted)
+## Release 5 — 5 December 2026 (uncommitted)
+
+- Audited local NoticePublisher grants/revocations, current-request authorization and official-content audit records.
+- Society Notices with priority/pinning, expiry, private images, read tracking and unread counts.
+- Resident/official Events with private contacts, optional cover, RSVP, atomic capacity, cancellation and owner history.
+- Carpool offers/requests with one-time or weekday schedules, explicit contact consent, expiry and recurring renewal.
+- Responsive Material forms, lists/details, Home summaries, navigation and Profile contribution shortcuts.
+- Private activity reports and maintenance takedown; shared cleanup preserves all four modules' images.
+- Three forward migrations; PostgreSQL 18 upgrade/acceptance coverage. 53 backend and 35 frontend tests passed; builds and desktop/mobile browser journey passed.
+- Local development database backed up and migrated. Release 4 committed locally as de16687; no Release 5 commit/push or public deployment.
+
+## Release 4 — 4 December 2026 (committed locally as de16687)
 
 - Six Community post types, private feed/details, create/edit forms and My Posts.
 - Owner-only resolution/reopening/archival, explicit contact consent and bounded comments/replies.

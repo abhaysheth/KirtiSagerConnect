@@ -1,0 +1,359 @@
+<main class="activity-shell form-shell">
+  <a [routerLink]="'/' + kind"
+    >← Back to
+    {{
+      kind === 'carpool' ? 'Carpool' : kind === 'events' ? 'Society Events' : 'Society Notices'
+    }}</a
+  >
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">Share with your society</span>
+      <h1>{{ heading }}</h1>
+      <p>Fields marked * are required. Dates and times use India Standard Time.</p>
+    </div>
+  </header>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (loading()) {
+    <p role="status">Loading…</p>
+  } @else if (allowed) {
+    @if (pendingInput && !busy()) {
+      <p class="note">
+        The previous response was uncertain. Retry the same submission to avoid creating a
+        duplicate.
+      </p>
+    }
+    @if (scheduleLocked) {
+      <p class="note">
+        Time and venue are locked because someone marked Going. Cancel and create a new event if
+        these need to change.
+      </p>
+    }
+    <form #form="ngForm" (ngSubmit)="submit(form)" class="panel">
+      <fieldset [disabled]="frozen">
+        <div class="form-grid">
+          @if (kind === 'notices') {
+            <mat-form-field
+              ><mat-label>Category</mat-label
+              ><select matNativeControl name="category" [(ngModel)]="category" required>
+                @for (c of noticeCategories; track c) {
+                  <option [value]="c">{{ label(c) }}</option>
+                }
+              </select></mat-form-field
+            >
+            <mat-form-field
+              ><mat-label>Priority</mat-label
+              ><select matNativeControl name="priority" [(ngModel)]="priority" required>
+                @for (p of ['Normal', 'Important', 'Urgent']; track p) {
+                  <option [value]="p">{{ p }}</option>
+                }
+              </select></mat-form-field
+            >
+          }
+          @if (kind === 'events') {
+            <mat-form-field
+              ><mat-label>Event type</mat-label
+              ><select
+                matNativeControl
+                name="isOfficial"
+                [(ngModel)]="isOfficial"
+                [disabled]="!!id"
+              >
+                <option [ngValue]="false">Resident organized</option>
+                @if (publisher() || isOfficial) {
+                  <option [ngValue]="true">Official society event</option>
+                }
+              </select></mat-form-field
+            >
+            <mat-form-field
+              ><mat-label>Category</mat-label
+              ><select matNativeControl name="category" [(ngModel)]="category" required>
+                @for (c of eventCategories; track c) {
+                  <option [value]="c">{{ label(c) }}</option>
+                }
+              </select></mat-form-field
+            >
+          }
+          @if (kind !== 'carpool') {
+            <mat-form-field class="wide"
+              ><mat-label>Title</mat-label
+              ><input matInput name="title" [(ngModel)]="title" required maxlength="120"
+            /></mat-form-field>
+            <mat-form-field class="wide"
+              ><mat-label>Description</mat-label
+              ><textarea
+                matInput
+                name="description"
+                [(ngModel)]="description"
+                required
+                maxlength="3000"
+                rows="5"
+              ></textarea>
+            </mat-form-field>
+          }
+          @if (kind === 'notices') {
+            <mat-form-field
+              ><mat-label>Expires at (optional, IST)</mat-label
+              ><input matInput type="datetime-local" name="expires" [(ngModel)]="expires"
+            /></mat-form-field>
+            <mat-checkbox name="isPinned" [(ngModel)]="isPinned">Pin this notice</mat-checkbox>
+            <p class="note wide">
+              Urgent notices are visible in the app. They do not send alerts when the app is closed.
+            </p>
+          }
+          @if (kind === 'events') {
+            <mat-form-field class="wide"
+              ><mat-label>Venue</mat-label
+              ><input
+                matInput
+                name="venue"
+                [(ngModel)]="venue"
+                required
+                maxlength="200"
+                [disabled]="scheduleLocked"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Starts at (IST)</mat-label
+              ><input
+                matInput
+                type="datetime-local"
+                name="starts"
+                [(ngModel)]="starts"
+                required
+                [disabled]="scheduleLocked"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Ends at (optional, IST)</mat-label
+              ><input
+                matInput
+                type="datetime-local"
+                name="ends"
+                [(ngModel)]="ends"
+                [disabled]="scheduleLocked"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>RSVP deadline (optional, IST)</mat-label
+              ><input matInput type="datetime-local" name="deadline" [(ngModel)]="deadline"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Maximum Going participants (optional)</mat-label
+              ><input
+                matInput
+                type="number"
+                name="capacity"
+                [(ngModel)]="capacity"
+                min="1"
+                max="10000"
+            /></mat-form-field>
+            <p class="note wide">
+              Without an end time, the event moves to Past at its start time. Only Going responses
+              use capacity. Participants' identities stay private.
+            </p>
+          }
+          @if (kind === 'carpool') {
+            <mat-form-field
+              ><mat-label>I want to</mat-label
+              ><select matNativeControl name="listingType" [(ngModel)]="listingType">
+                <option value="OfferRide">Offer a Ride</option>
+                <option value="NeedRide">Need a Ride</option>
+              </select></mat-form-field
+            >
+            <mat-form-field
+              ><mat-label>Schedule</mat-label
+              ><select
+                matNativeControl
+                name="scheduleType"
+                [(ngModel)]="scheduleType"
+                (ngModelChange)="changeSchedule()"
+              >
+                <option value="OneTime">One-time ride</option>
+                <option value="Recurring">Recurring ride</option>
+              </select></mat-form-field
+            >
+            <mat-form-field
+              ><mat-label>Pickup location</mat-label
+              ><input matInput name="pickup" [(ngModel)]="pickup" required maxlength="200"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Destination</mat-label
+              ><input
+                matInput
+                name="destination"
+                [(ngModel)]="destination"
+                required
+                maxlength="200"
+            /></mat-form-field>
+            @if (scheduleType === 'OneTime') {
+              <mat-form-field
+                ><mat-label>Departure date (IST)</mat-label
+                ><input
+                  matInput
+                  type="date"
+                  name="departureDate"
+                  [(ngModel)]="departureDate"
+                  required
+              /></mat-form-field>
+            } @else {
+              <div class="wide">
+                <strong>Travel days *</strong>
+                <div class="weekdays">
+                  @for (day of weekdays; track day; let i = $index) {
+                    <mat-checkbox [checked]="hasDay(i)" (change)="toggleDay(i, $event.checked)">{{
+                      day
+                    }}</mat-checkbox>
+                  }
+                </div>
+              </div>
+            }
+            <mat-form-field
+              ><mat-label>Departure time (IST)</mat-label
+              ><input
+                matInput
+                type="time"
+                name="departureTime"
+                [(ngModel)]="departureTime"
+                required
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Return time (optional, same day)</mat-label
+              ><input matInput type="time" name="returnTime" [(ngModel)]="returnTime"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>{{
+                listingType === 'OfferRide' ? 'Available seats' : 'Requested seats'
+              }}</mat-label
+              ><input
+                matInput
+                type="number"
+                name="seats"
+                [(ngModel)]="seats"
+                min="1"
+                max="8"
+                required
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Cost sharing</mat-label
+              ><select matNativeControl name="cost" [(ngModel)]="cost">
+                <option value="NotSpecified">Not specified</option>
+                <option value="NoContribution">No contribution</option>
+                <option value="DiscussWithOwner">Discuss directly</option>
+              </select></mat-form-field
+            >
+            <mat-form-field class="wide"
+              ><mat-label>Description (optional)</mat-label
+              ><textarea
+                matInput
+                name="description"
+                [(ngModel)]="description"
+                maxlength="3000"
+                rows="4"
+              ></textarea>
+            </mat-form-field>
+            <p class="note wide">
+              Use a nearby pickup landmark; avoid exact flat details. Seats are informational, not
+              bookings. Recurring rides expire after 30 days and can then be renewed.
+            </p>
+          }
+          @if (kind !== 'notices') {
+            <mat-form-field class="wide"
+              ><mat-label>Share my registered mobile number for</mat-label
+              ><select matNativeControl name="contact" [(ngModel)]="contact" required>
+                <option value="None">
+                  {{
+                    kind === 'carpool'
+                      ? 'Choose a contact method (required)'
+                      : 'Do not share my number'
+                  }}
+                </option>
+                <option value="Call">Calls only</option>
+                <option value="WhatsApp">WhatsApp only</option>
+                <option value="Both">Calls and WhatsApp</option>
+              </select></mat-form-field
+            >
+            <p class="meta wide">
+              Choosing Call or WhatsApp makes your registered number visible to signed-in users on
+              this entry.
+            </p>
+          }
+        </div>
+      </fieldset>
+      @if (kind !== 'carpool') {
+        <section>
+          <h2>
+            {{ kind === 'events' ? 'Cover image' : 'Notice images' }} <small>(optional)</small>
+          </h2>
+          <p class="meta">
+            {{
+              kind === 'events'
+                ? 'One cover image; a new upload replaces the current cover.'
+                : 'Up to three images.'
+            }}
+            JPEG, PNG or WebP, up to 5 MB each. Convert HEIC first.
+          </p>
+          <label for="activity-images">Choose images</label
+          ><input
+            id="activity-images"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            [multiple]="kind === 'notices'"
+            [disabled]="frozen"
+            (change)="selectFiles($event)"
+          />
+          <div class="previews">
+            @for (photo of photos; track photo.id; let i = $index) {
+              <div>
+                <img [src]="photo.url" alt="Saved photograph" /><button
+                  mat-button
+                  type="button"
+                  [disabled]="frozen"
+                  (click)="removePhoto(photo)"
+                >
+                  Remove
+                </button>
+                @if (kind === 'notices' && i > 0) {
+                  <button mat-button type="button" [disabled]="frozen" (click)="movePhoto(i)">
+                    Move earlier
+                  </button>
+                }
+              </div>
+            }
+            @for (photo of pending; track photo.key; let i = $index) {
+              <div>
+                <img [src]="photo.url" alt="Selected image preview" /><button
+                  mat-button
+                  type="button"
+                  [disabled]="frozen"
+                  (click)="removePending(i)"
+                >
+                  Remove
+                </button>
+                @if (i > 0) {
+                  <button mat-button type="button" [disabled]="frozen" (click)="movePending(i)">
+                    Move earlier
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+      <p class="meta">Unsaved text and selected images are discarded if you leave this page.</p>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="busy()">
+          {{
+            busy()
+              ? 'Saving…'
+              : committed
+                ? 'Retry Image Upload'
+                : pendingInput
+                  ? 'Retry Submission'
+                  : id
+                    ? 'Save Changes'
+                    : 'Publish'
+          }}</button
+        ><a mat-button [routerLink]="'/' + kind">Back to directory</a>
+      </div>
+    </form>
+  }
+</main>

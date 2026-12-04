@@ -8,7 +8,8 @@ public sealed class PrivateImageCleanup(AppDbContext db,IFileStorageService stor
         int count=0;var cutoff=clock.GetUtcNow().UtcDateTime.AddHours(-24);
         foreach(var file in storage.Files().Where(f=>f.LastWriteUtc<cutoff)){
             if(!await db.MarketplaceListingImages.AnyAsync(i=>i.StorageKey==file.Key,ct)
-                &&!await db.CommunityPostImages.AnyAsync(i=>i.StorageKey==file.Key,ct)){
+                &&!await db.CommunityPostImages.AnyAsync(i=>i.StorageKey==file.Key,ct)
+                &&!await db.ActivityImages.AnyAsync(i=>i.StorageKey==file.Key,ct)){
                 storage.Delete(file.Key);count++;
             }
         }

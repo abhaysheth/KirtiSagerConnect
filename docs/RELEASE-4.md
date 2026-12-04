@@ -4,6 +4,8 @@ Approved 4 December 2026. Release 3 was committed and pushed to main as f3896cc 
 
 ## Implementation handover
 
+Source-control update: Release 4 was committed locally as de16687, authored by Abhay, before Release 5 work. It has not been pushed. Earlier statements below about its uncommitted state describe the original handover.
+
 All phases 4.0–4.9 are implemented in the working tree. Community supports all six types; immediate publication; private-by-default contacts; feed/search/type/status filters and pagination; post editing, resolution/reopening and archival; one-level paginated comments/replies; removed-comment placeholders; idempotent likes; private images; reports; and a local owner maintenance command. Home and Profile navigation preserve all prior modules.
 
 Forward migration: 20261204050027_ResidentCommunity. Adds CommunityPosts, CommunityComments, CommunityPostImages, CommunityPostReactions and CommunityContentReports, with explicit foreign keys, enum/lifecycle/content checks, concurrency versions, bounded image slots and unique request/reaction/report keys. Existing migrations were not modified.

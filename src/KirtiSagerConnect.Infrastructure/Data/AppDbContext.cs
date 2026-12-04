@@ -10,6 +10,16 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<SocietyEvent> SocietyEvents => Set<SocietyEvent>();
+    public DbSet<SocietyEventParticipation> SocietyEventParticipations => Set<SocietyEventParticipation>();
+    public DbSet<EventChangeAudit> EventChangeAudits => Set<EventChangeAudit>();
+    public DbSet<CarpoolListing> CarpoolListings => Set<CarpoolListing>();
+    public DbSet<ActivityImage> ActivityImages => Set<ActivityImage>();
+    public DbSet<ResidentActivityReport> ResidentActivityReports => Set<ResidentActivityReport>();
+    public DbSet<PermissionChangeAudit> PermissionChangeAudits => Set<PermissionChangeAudit>();
+    public DbSet<SocietyNotice> SocietyNotices => Set<SocietyNotice>();
+    public DbSet<SocietyNoticeRead> SocietyNoticeReads => Set<SocietyNoticeRead>();
+    public DbSet<NoticeChangeAudit> NoticeChangeAudits => Set<NoticeChangeAudit>();
     public DbSet<CommunityPost> CommunityPosts => Set<CommunityPost>();
     public DbSet<CommunityComment> CommunityComments => Set<CommunityComment>();
     public DbSet<CommunityPostImage> CommunityPostImages => Set<CommunityPostImage>();

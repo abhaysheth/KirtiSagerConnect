@@ -2,6 +2,14 @@
 
 **Version:** 1.0
 
+## Release 5 implementation update
+
+Notices, Events and Carpool remain modules in the existing monolith. Core defines typed entities/DTOs. Infrastructure owns NoticeService, EventService, CarpoolService, current-role PublisherPermissionService, ActivityLocks, ActivityImageService and ActivityReportService. API controllers own session/CSRF/rate checks and versioned REST contracts. New routes share the scoped ProblemDetails handling; older API contracts stay compatible.
+
+NoticePublisher reuses Roles/UserRoles and is assigned only through the owner maintenance console, with transactional audit. Official writes lock the permission identity before their target; revocation uses the same permission lock. Events serialize RSVP and lifecycle/capacity changes per event. Dates are UTC instants except carpool's explicit local DateOnly/TimeOnly and Asia/Kolkata weekday schedule. Shared image reconciliation protects Marketplace, Community, Notices and Events.
+
+Angular lazy activity routes share typed API models and responsive Material form/list/detail components with module-specific fields. Home adds a lightweight summary endpoint, notices/events/carpool cards, unread count and upcoming event; Profile adds personal contributions. Existing static-only PWA caching/offline session retry are preserved. No external service, Admin Panel, push delivery, booking or payment architecture is introduced. See ../RELEASE-5.md for verified scope and limits.
+
 ## Release 4 implementation update
 
 Community is a module in the existing monolith: Core entities/DTOs, Infrastructure services/mappings and Api controllers/middleware. CommunityService owns posts, comments, reactions and reports; CommunityImageService applies Community-specific authorization while reusing IFileStorageService/LocalFileStorageService. PrivateImageCleanup checks both modules' references. CommunityMaintenance is a local console tool, not an administrative web API.

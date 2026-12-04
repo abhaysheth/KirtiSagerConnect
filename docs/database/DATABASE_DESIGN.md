@@ -2,6 +2,18 @@
 
 **Version:** 1.0
 
+## Release 5 schema update
+
+Three additive migrations: 20261204132057_NoticePublisherPermission, 20261204132529_SocietyNotices, 20261204135558_SocietyEventsCarpoolAndImages. They seed an unassigned NoticePublisher role and add PermissionChangeAudits, SocietyNotices, SocietyNoticeReads, NoticeChangeAudits, SocietyEvents, SocietyEventParticipations, EventChangeAudits, CarpoolListings, ActivityImages and ResidentActivityReports. No prior migration or existing resident data is replaced.
+
+All content has GUID identifiers/versions and restrictive User FKs. Create request keys are unique per author and paired with payload hashes. Notice reads are unique per notice/user; participation per event/user. Enum/text/date/capacity/seat/schedule/return-time checks enforce structural invariants. Events persist a ScheduleLocked flag once any Going occurs; PostgreSQL target locks enforce aggregate capacity. Notices use ArchivedAt plus optional expiry; Events use Published/Cancelled/Archived; Carpool uses Active/Closed/Expired/Archived with effective expiry evaluated from UTC ExpiresAt.
+
+Carpool stores local departure DateOnly (one-time), TimeOnly, optional same-day return, weekday mask (Sunday bit 0) and fixed Asia/Kolkata timezone. One-time expiry is its local departure converted to UTC; recurring defaults to 30 days and can be renewed only after expiry. Indexes support owner/request uniqueness, lifecycle/date browsing and participant/read lookups.
+
+ActivityImages has exactly one NoticeId/EventId FK. Unique target/order permits slots 0–2 for notices and only slot 0 for events; private key and request hash support safe storage/retries. Reports have exactly one EventId/CarpoolListingId FK and filtered unique reporter/target indexes. Permission/content audit rows preserve actors/actions/timestamps; permission audits also retain reasons and no-op outcomes. APIs do not expose audit/report/participant identities.
+
+The PostgreSQL 18.7 upgrade acceptance test preserved synthetic users, profiles, sessions, professions, vendors/recommendations, Marketplace and all Community content/references. Local PostgreSQL 19 development migration was applied only after private backup and stopping the old cleanup worker; deployment target remains 18.
+
 ## Release 4 schema update
 
 Forward migration 20261204050027_ResidentCommunity adds posts, comments, image references, reactions and private reports. Posts reference User; comments reference the post, User and an optional same-post parent via composite foreign key. Services enforce one-level replies. Images have unique post/order slots 0–2. Reactions are unique per post/user. Reports have exactly one post/comment target and filtered unique reporter/target indexes.

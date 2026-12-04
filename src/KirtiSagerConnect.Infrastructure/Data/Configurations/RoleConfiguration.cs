@@ -6,6 +6,7 @@ namespace KirtiSagerConnect.Infrastructure.Data.Configurations;
 
 public static class RoleIds
 {
+    public static readonly Guid NoticePublisher = Guid.Parse("33333333-3333-3333-3333-333333333333");
     public static readonly Guid Resident = Guid.Parse("11111111-1111-1111-1111-111111111111");
     public static readonly Guid SocietyAdmin = Guid.Parse("22222222-2222-2222-2222-222222222222");
 }
@@ -25,6 +26,12 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
             .HasDatabaseName("IX_Roles_Name");
 
         builder.HasData(
+            new Role
+            {
+                Id = RoleIds.NoticePublisher,
+                Name = "NoticePublisher",
+                Description = "Publish and manage official society notices and events"
+            },
             new Role
             {
                 Id = RoleIds.Resident,

@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { ActivityService } from '../activities/activity.service';
 
 @Component({
   selector: 'app-profile',
@@ -18,6 +19,13 @@ import { AuthService } from '../../core/services/auth.service';
       <main class="main-content">
         <p><a routerLink="/marketplace/mine">My Marketplace Listings</a></p>
         <p><a routerLink="/community/mine">My Posts</a></p>
+        <p><a routerLink="/events/mine">My Events</a></p>
+        <p><a routerLink="/events/attending">Events I'm Attending</a></p>
+        <p><a routerLink="/carpool/mine">My Rides</a></p>
+        @if (canPublish()) {
+          <p><a routerLink="/notices/manage">Manage Notices</a></p>
+          <p><a routerLink="/events/manage">Manage Official Events</a></p>
+        }
         <p><a routerLink="/businesses/mine">My professions</a></p>
         <p><a routerLink="/vendors/mine">My Vendor Recommendations</a></p>
         @if (user$ | async; as user) {
@@ -44,7 +52,9 @@ import { AuthService } from '../../core/services/auth.service';
 
               <div class="profile-field">
                 <span class="field-label">Mobile Number</span>
-                <span class="field-value" data-testid="readonly-mobile">{{ user.mobileNumber }}</span>
+                <span class="field-value" data-testid="readonly-mobile">{{
+                  user.mobileNumber
+                }}</span>
               </div>
             </div>
 
@@ -64,7 +74,12 @@ import { AuthService } from '../../core/services/auth.service';
         }
 
         @if (showConfirmDialog()) {
-          <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logout-dialog-title">
+          <div
+            class="modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-dialog-title"
+          >
             <div class="modal-card">
               <h2 id="logout-dialog-title">Confirm Logout</h2>
               <p>Are you sure you want to logout? You will need an OTP to sign in again.</p>
@@ -72,7 +87,12 @@ import { AuthService } from '../../core/services/auth.service';
                 <button type="button" class="btn btn-secondary" (click)="cancelLogout()">
                   Cancel
                 </button>
-                <button type="button" class="btn btn-danger" (click)="confirmLogout()" [disabled]="loggingOut()">
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  (click)="confirmLogout()"
+                  [disabled]="loggingOut()"
+                >
                   {{ loggingOut() ? 'Logging out...' : 'Logout' }}
                 </button>
               </div>
@@ -95,6 +115,15 @@ import { AuthService } from '../../core/services/auth.service';
   `,
 })
 export class ProfileComponent {
+  readonly canPublish = signal(false);
+  constructor() {
+    inject(ActivityService)
+      .summary()
+      .subscribe({
+        next: (summary) => this.canPublish.set(summary.canPublishNotices),
+        error: () => this.canPublish.set(false),
+      });
+  }
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 

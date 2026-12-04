@@ -22,6 +22,65 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.ActivityImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("NoticeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique()
+                        .HasFilter("\"EventId\" IS NOT NULL");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("NoticeId", "ClientRequestId")
+                        .IsUnique()
+                        .HasFilter("\"NoticeId\" IS NOT NULL");
+
+                    b.HasIndex("NoticeId", "DisplayOrder")
+                        .IsUnique()
+                        .HasFilter("\"NoticeId\" IS NOT NULL");
+
+                    b.ToTable("ActivityImages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ActivityImage_Size", "\"FileSize\" > 0");
+
+                            t.HasCheckConstraint("CK_ActivityImage_Target", "(\"NoticeId\" IS NOT NULL AND \"EventId\" IS NULL AND \"DisplayOrder\" BETWEEN 0 AND 2) OR (\"NoticeId\" IS NULL AND \"EventId\" IS NOT NULL AND \"DisplayOrder\" = 0)");
+                        });
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.AuthenticationSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -132,6 +191,109 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                     b.HasIndex("Active", "Category");
 
                     b.ToTable("Businesses");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CarpoolListing", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConcurrencyVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ContactPreference")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CostSharingPreference")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DepartureDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("DepartureTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)");
+
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ListingType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PickupLocation")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("RecurringWeekdays")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<TimeOnly?>("ReturnTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("ScheduleType")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Seats")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "ClientRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "ExpiresAt", "ListingType", "ScheduleType");
+
+                    b.ToTable("CarpoolListings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Ride_Enums", "\"ListingType\" BETWEEN 1 AND 2 AND \"ScheduleType\" BETWEEN 1 AND 2 AND \"Status\" BETWEEN 1 AND 4 AND \"ContactPreference\" BETWEEN 1 AND 3 AND \"CostSharingPreference\" BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("CK_Ride_Return", "\"ReturnTime\" IS NULL OR \"ReturnTime\" > \"DepartureTime\"");
+
+                            t.HasCheckConstraint("CK_Ride_Schedule", "(\"ScheduleType\" = 1 AND \"DepartureDate\" IS NOT NULL AND \"RecurringWeekdays\" = 0) OR (\"ScheduleType\" = 2 AND \"DepartureDate\" IS NULL AND \"RecurringWeekdays\" BETWEEN 1 AND 127)");
+
+                            t.HasCheckConstraint("CK_Ride_Seats", "\"Seats\" BETWEEN 1 AND 8");
+
+                            t.HasCheckConstraint("CK_Ride_Text", "length(btrim(\"PickupLocation\")) > 0 AND length(btrim(\"Destination\")) > 0");
+
+                            t.HasCheckConstraint("CK_Ride_Zone", "\"TimeZoneId\" = 'Asia/Kolkata'");
+                        });
                 });
 
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityComment", b =>
@@ -393,6 +555,41 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                     b.ToTable("CommunityPostReactions");
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.EventChangeAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("NewVersion")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OldVersion")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("EventId", "OccurredAt");
+
+                    b.ToTable("EventChangeAudits");
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceCategory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -623,6 +820,41 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.NoticeChangeAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("NewVersion")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("NoticeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OldVersion")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("NoticeId", "OccurredAt");
+
+                    b.ToTable("NoticeChangeAudits");
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.OtpChallenge", b =>
                 {
                     b.Property<Guid>("Id")
@@ -669,6 +901,107 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .HasDatabaseName("IX_OtpChallenges_MobileNumber_Purpose");
 
                     b.ToTable("OtpChallenges", (string)null);
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.PermissionChangeAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("ActorIdentity")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("Changed")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("TargetUserId", "OccurredAt");
+
+                    b.ToTable("PermissionChangeAudits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PermissionAudit_Action", "\"Action\" IN ('Grant', 'Revoke')");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.ResidentActivityReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CarpoolListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ReporterUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CarpoolListingId");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("ReporterUserId", "CarpoolListingId")
+                        .IsUnique()
+                        .HasFilter("\"CarpoolListingId\" IS NOT NULL");
+
+                    b.HasIndex("ReporterUserId", "EventId")
+                        .IsUnique()
+                        .HasFilter("\"EventId\" IS NOT NULL");
+
+                    b.HasIndex("ReviewedAt", "CreatedAt");
+
+                    b.ToTable("ResidentActivityReports", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ActivityReport_Reason", "\"Reason\" BETWEEN 1 AND 8");
+
+                            t.HasCheckConstraint("CK_ActivityReport_Target", "(\"EventId\" IS NOT NULL AND \"CarpoolListingId\" IS NULL) OR (\"EventId\" IS NULL AND \"CarpoolListingId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.ResidentProfile", b =>
@@ -736,6 +1069,12 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                     b.HasData(
                         new
                         {
+                            Id = new Guid("33333333-3333-3333-3333-333333333333"),
+                            Description = "Publish and manage official society notices and events",
+                            Name = "NoticePublisher"
+                        },
+                        new
+                        {
                             Id = new Guid("11111111-1111-1111-1111-111111111111"),
                             Description = "Standard resident user",
                             Name = "Resident"
@@ -746,6 +1085,236 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                             Description = "Society administration privileges",
                             Name = "SocietyAdmin"
                         });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConcurrencyVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ContactPreference")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsOfficial")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MaximumParticipants")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OrganizerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("RsvpDeadline")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("ScheduleLocked")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Venue")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizerUserId", "ClientRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "StartsAt", "Category");
+
+                    b.ToTable("SocietyEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Event_Capacity", "\"MaximumParticipants\" IS NULL OR \"MaximumParticipants\" BETWEEN 1 AND 10000");
+
+                            t.HasCheckConstraint("CK_Event_Dates", "(\"EndsAt\" IS NULL OR \"EndsAt\" > \"StartsAt\") AND (\"RsvpDeadline\" IS NULL OR \"RsvpDeadline\" <= \"StartsAt\")");
+
+                            t.HasCheckConstraint("CK_Event_Enums", "\"Category\" BETWEEN 1 AND 8 AND \"Status\" BETWEEN 1 AND 3 AND \"ContactPreference\" BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("CK_Event_Text", "length(btrim(\"Title\")) > 0 AND length(btrim(\"Description\")) > 0 AND length(btrim(\"Venue\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyEventParticipation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId", "UserId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("SocietyEventParticipations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Participation_Status", "\"Status\" BETWEEN 1 AND 2");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConcurrencyVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("LastEditorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PublisherUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LastEditorUserId");
+
+                    b.HasIndex("PublisherUserId", "ClientRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("ArchivedAt", "ExpiresAt", "Priority", "PublishedAt");
+
+                    b.ToTable("SocietyNotices", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Notice_Enums", "\"Category\" BETWEEN 1 AND 8 AND \"Priority\" BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("CK_Notice_Expiry", "\"ExpiresAt\" IS NULL OR \"ExpiresAt\" > \"PublishedAt\"");
+
+                            t.HasCheckConstraint("CK_Notice_Text", "length(btrim(\"Title\")) > 0 AND length(btrim(\"Description\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyNoticeRead", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("NoticeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("NoticeId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("SocietyNoticeReads");
                 });
 
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.User", b =>
@@ -876,6 +1445,19 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                     b.ToTable("VendorRecommendations");
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.ActivityImage", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.SocietyEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.SocietyNotice", null)
+                        .WithMany()
+                        .HasForeignKey("NoticeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.AuthenticationSession", b =>
                 {
                     b.HasOne("KirtiSagerConnect.Core.Entities.User", "User")
@@ -894,6 +1476,17 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CarpoolListing", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityComment", b =>
@@ -973,6 +1566,21 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.EventChangeAudit", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.SocietyEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceListing", b =>
                 {
                     b.HasOne("KirtiSagerConnect.Core.Entities.MarketplaceCategory", "Category")
@@ -1001,6 +1609,55 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.NoticeChangeAudit", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.SocietyNotice", null)
+                        .WithMany()
+                        .HasForeignKey("NoticeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.PermissionChangeAudit", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.ResidentActivityReport", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.CarpoolListing", null)
+                        .WithMany()
+                        .HasForeignKey("CarpoolListingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.SocietyEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.ResidentProfile", b =>
                 {
                     b.HasOne("KirtiSagerConnect.Core.Entities.User", "User")
@@ -1010,6 +1667,64 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyEvent", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", "Organizer")
+                        .WithMany()
+                        .HasForeignKey("OrganizerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Organizer");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyEventParticipation", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.SocietyEvent", "Event")
+                        .WithMany("Participations")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyNotice", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("LastEditorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("PublisherUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyNoticeRead", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.SocietyNotice", null)
+                        .WithMany()
+                        .HasForeignKey("NoticeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.UserRole", b =>
@@ -1065,6 +1780,11 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.Role", b =>
                 {
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.SocietyEvent", b =>
+                {
+                    b.Navigation("Participations");
                 });
 
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.User", b =>

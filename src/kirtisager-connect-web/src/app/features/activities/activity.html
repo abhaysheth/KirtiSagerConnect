@@ -1,0 +1,446 @@
+<main class="activity-shell">
+  <nav aria-label="Breadcrumb">
+    <a routerLink="/dashboard">Home</a> / <a [routerLink]="'/' + kind">{{ title }}</a>
+  </nav>
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">Kirtisagar Connect</span>
+      <h1>
+        {{
+          id
+            ? 'Details'
+            : mode === 'mine'
+              ? kind === 'events'
+                ? 'My Events'
+                : 'My Rides'
+              : mode === 'attending'
+                ? "Events I'm Attending"
+                : mode === 'manage'
+                  ? 'Manage ' + title
+                  : title
+        }}
+      </h1>
+      <p>
+        {{
+          kind === 'notices'
+            ? 'Official updates for your society.'
+            : kind === 'events'
+              ? 'Meet, celebrate and participate with your neighbours.'
+              : 'Find neighbours travelling your way.'
+        }}
+      </p>
+    </div>
+    <div class="actions">
+      @if (kind !== 'notices' || publisher()) {
+        <a mat-flat-button [routerLink]="'/' + kind + '/new'"
+          >+
+          {{
+            kind === 'notices' ? 'Publish Notice' : kind === 'events' ? 'Create Event' : 'Add Ride'
+          }}</a
+        >
+      }
+      @if (kind === 'notices' && publisher()) {
+        <a mat-flat-button routerLink="/notices/manage">Manage Notices</a>
+      }
+      @if (kind !== 'notices') {
+        <a mat-flat-button [routerLink]="'/' + kind + '/mine'">{{
+          kind === 'events' ? 'My Events' : 'My Rides'
+        }}</a>
+      }
+      @if (kind === 'events') {
+        <a mat-flat-button routerLink="/events/attending">Events I'm Attending</a>
+      }
+      @if (kind === 'events' && publisher()) {
+        <a mat-flat-button routerLink="/events/manage">Manage Official Events</a>
+      }
+    </div>
+  </header>
+  @if (error()) {
+    <p class="error" role="alert">
+      {{ error() }} <button mat-button (click)="load()">Reload</button>
+    </p>
+  }
+  @if (message()) {
+    <p class="success" role="status">{{ message() }}</p>
+  }
+  @if (loading()) {
+    <p role="status">Loading {{ title.toLowerCase() }}…</p>
+  } @else if (id && item(); as current) {
+    <div class="detail-layout">
+      <article class="panel">
+        <div class="chips">
+          <span class="badge">{{ current.status }}</span>
+          @if (kind === 'notices') {
+            <span
+              class="badge"
+              [class.urgent]="notice!.priority === 'Urgent'"
+              [class.important]="notice!.priority === 'Important'"
+              >{{ notice!.priority }}</span><span class="badge">{{ label(notice!.category) }}</span>
+            @if (notice!.isPinned) {
+              <span class="badge">Pinned</span>
+            }
+          }
+          @if (kind === 'events') {
+            <span class="badge">{{
+              event!.isOfficial ? 'Official society event' : 'Resident organized'
+            }}</span><span class="badge">{{ event!.classification }}</span>
+          }
+          @if (kind === 'carpool') {
+            <span class="badge">{{ label(ride!.listingType) }}</span><span class="badge">{{
+              label(ride!.scheduleType)
+            }}</span>
+          }
+        </div>
+        <h1>{{ heading(current) }}</h1>
+        @if (kind === 'notices') {
+          <p class="meta">
+            Published {{ notice!.publishedAt | date: 'medium' : '+0530' }} IST ·
+            {{ notice!.isRead ? 'Read' : 'Unread' }}
+          </p>
+        }
+        @if (kind === 'events') {
+          <p class="meta">
+            {{ event!.startsAt | date: 'medium' : '+0530' }} IST
+            @if (event!.endsAt) {
+              — {{ event!.endsAt | date: 'medium' : '+0530' }} IST
+            }
+            <br />{{ event!.venue }}<br />Organized by {{ event!.organizerName }}
+          </p>
+        }
+        @if (kind === 'carpool') {
+          <p class="meta">
+            {{ ride!.ownerName }} · {{ ride!.seats }}
+            {{ ride!.listingType === 'OfferRide' ? 'available' : 'requested' }} seat(s)<br />
+            {{ ride!.departureDate || days(ride!.recurringWeekdays) }} ·
+            {{ ride!.departureTime.slice(0, 5) }} IST
+            @if (ride!.returnTime) {
+              <br />Return {{ ride!.returnTime!.slice(0, 5) }} IST (same day)
+            }
+            <br />{{ label(ride!.costSharingPreference) }}<br />Expires
+            {{ ride!.expiresAt | date: 'medium' : '+0530' }} IST
+          </p>
+        }
+        <div class="gallery">
+          @for (photo of photos(); track photo.id) {
+            <img [src]="photo.url" alt="Attached photograph" loading="lazy" />
+          }
+        </div>
+        <p class="description">{{ current.description }}</p>
+        <div class="actions">
+          @if (
+            (kind === 'notices' && notice!.canManage) ||
+            (kind === 'events' && event!.canEdit) ||
+            (kind === 'carpool' && ride!.isOwner && ride!.status === 'Active')
+          ) {
+            <a mat-stroked-button [routerLink]="'/' + kind + '/' + current.id + '/edit'">Edit</a>
+          }
+          @if (
+            (kind === 'notices' && notice!.canManage) ||
+            (kind === 'events' && event!.canManage) ||
+            (kind === 'carpool' && ride!.isOwner && ride!.status !== 'Archived')
+          ) {
+            <button mat-stroked-button [disabled]="busy()" (click)="changeStatus('Archived')">
+              Archive
+            </button>
+          }
+          @if (kind === 'events' && event!.canManage && event!.status === 'Published') {
+            <button mat-stroked-button [disabled]="busy()" (click)="changeStatus('Cancelled')">
+              Cancel Event
+            </button>
+          }
+          @if (kind === 'carpool' && ride!.isOwner && ride!.status === 'Active') {
+            <button mat-stroked-button [disabled]="busy()" (click)="changeStatus('Closed')">
+              Close Ride
+            </button>
+          }
+          @if (
+            kind === 'carpool' &&
+            ride!.isOwner &&
+            ride!.status === 'Expired' &&
+            ride!.scheduleType === 'Recurring'
+          ) {
+            <button mat-flat-button [disabled]="busy()" (click)="renew()">Renew Ride</button>
+          }
+        </div>
+      </article>
+      <aside class="panel">
+        @if (kind === 'notices') {
+          <h2>Society update</h2>
+          <p class="note">
+            Notices are shown in the app. An urgent label does not send an emergency alert while the
+            app is closed.
+          </p>
+          @if (notice!.expiresAt) {
+            <p class="meta">Expires {{ notice!.expiresAt | date: 'medium' : '+0530' }} IST</p>
+          }
+        }
+        @if (kind === 'events') {
+          <h2>Participation</h2>
+          <p>{{ event!.goingCount }} Going · {{ event!.interestedCount }} Interested</p>
+          @if (event!.maximumParticipants) {
+            <p class="meta">
+              Capacity: {{ event!.maximumParticipants }} · Each Going response uses one place.
+            </p>
+          }
+          @if (event!.rsvpDeadline) {
+            <p class="meta">RSVP by {{ event!.rsvpDeadline | date: 'medium' : '+0530' }} IST</p>
+          }
+          <p>
+            Your response: <strong>{{ event!.myParticipation || 'Not responded' }}</strong>
+          </p>
+          @if (event!.canParticipate) {
+            <div class="actions">
+              <button mat-flat-button [disabled]="busy()" (click)="rsvp('Going')">Going</button
+              ><button mat-stroked-button [disabled]="busy()" (click)="rsvp('Interested')">
+                Interested
+              </button>
+            </div>
+          } @else {
+            <p class="note">RSVP is closed.</p>
+          }
+          @if (event!.myParticipation && event!.status !== 'Archived') {
+            <button mat-button [disabled]="busy()" (click)="rsvp(null)">Withdraw Response</button>
+          }
+        }
+        @if (kind !== 'notices') {
+          @if (kind === 'events' ? event!.contactNumber : ride!.contactNumber; as phone) {
+            <h2>Contact {{ kind === 'events' ? 'organizer' : 'resident' }}</h2>
+            <div class="actions">
+              @if (
+                (kind === 'events' ? event!.contactPreference : ride!.contactPreference) !==
+                'WhatsApp'
+              ) {
+                <a mat-flat-button [href]="'tel:' + phone">Call</a>
+              }
+              @if (
+                (kind === 'events' ? event!.contactPreference : ride!.contactPreference) !== 'Call'
+              ) {
+                <a
+                  mat-stroked-button
+                  [href]="'https://wa.me/' + phone.replace('+', '')"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >WhatsApp</a
+                >
+              }
+            </div>
+          } @else {
+            <p class="meta">The organizer has not shared contact details.</p>
+          }
+          @if (kind === 'carpool') {
+            <p class="note">
+              Seats are information from the resident, not reservations. Agree travel and any cost
+              sharing directly. Drivers and vehicles are not verified by this app.
+            </p>
+          }
+          @if (
+            (kind === 'carpool' && ride!.status === 'Active') ||
+            (kind === 'events' && !event!.isOfficial && event!.status !== 'Archived')
+          ) {
+            <button mat-button (click)="reportOpen = !reportOpen">
+              Report {{ kind === 'events' ? 'Event' : 'Ride' }}
+            </button>
+          }
+        }
+      </aside>
+    </div>
+    @if (reportOpen) {
+      <form class="panel" (ngSubmit)="report()">
+        <h2>Private report</h2>
+        <mat-form-field
+          ><mat-label>Reason</mat-label
+          ><select matNativeControl name="reason" [(ngModel)]="reason">
+            @for (
+              r of [
+                'Harassment',
+                'Threats',
+                'Spam',
+                'Scam',
+                'IllegalContent',
+                'Privacy',
+                'InappropriateImage',
+                'Other',
+              ];
+              track r
+            ) {
+              <option [value]="r">{{ label(r) }}</option>
+            }
+          </select></mat-form-field
+        ><mat-form-field
+          ><mat-label>Details (optional)</mat-label
+          ><textarea
+            matInput
+            name="reportText"
+            [(ngModel)]="reportText"
+            maxlength="1000"
+          ></textarea></mat-form-field
+        ><button mat-flat-button [disabled]="busy()">Send Report</button>
+      </form>
+    }
+  } @else if (!id) {
+    <form class="panel filters" (ngSubmit)="search()">
+      @if (kind !== 'carpool') {
+        <mat-form-field
+          ><mat-label>Search</mat-label><input matInput name="q" [(ngModel)]="q" maxlength="200"
+        /></mat-form-field>
+        <mat-form-field
+          ><mat-label>Category</mat-label
+          ><select matNativeControl name="category" [(ngModel)]="category">
+            <option value="">All categories</option>
+            @for (c of kind === 'notices' ? noticeCategories : eventCategories; track c) {
+              <option [value]="c">{{ label(c) }}</option>
+            }
+          </select></mat-form-field
+        >
+      }
+      @if (kind === 'notices') {
+        <mat-form-field
+          ><mat-label>Priority</mat-label
+          ><select matNativeControl name="priority" [(ngModel)]="priority">
+            <option value="">All priorities</option>
+            @for (p of ['Normal', 'Important', 'Urgent']; track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select></mat-form-field
+        >
+        <mat-form-field
+          ><mat-label>Read status</mat-label
+          ><select matNativeControl name="read" [(ngModel)]="read">
+            <option value="">All notices</option>
+            <option value="false">Unread</option>
+            <option value="true">Read</option>
+          </select></mat-form-field
+        >
+      }
+      @if (kind === 'events') {
+        <mat-form-field
+          ><mat-label>When</mat-label
+          ><select matNativeControl name="period" [(ngModel)]="period">
+            @for (p of ['upcoming', 'ongoing', 'past', 'all']; track p) {
+              <option [value]="p">{{ p | titlecase }}</option>
+            }
+          </select></mat-form-field
+        >
+        <mat-form-field
+          ><mat-label>Event type</mat-label
+          ><select matNativeControl name="official" [(ngModel)]="official">
+            <option value="">All events</option>
+            <option value="true">Official society</option>
+            <option value="false">Resident organized</option>
+          </select></mat-form-field
+        >
+        @if (mode === 'attending') {
+          <mat-form-field
+            ><mat-label>My response</mat-label
+            ><select matNativeControl name="participation" [(ngModel)]="participation">
+              <option>Going</option>
+              <option>Interested</option>
+            </select></mat-form-field
+          >
+        }
+      }
+      @if (kind === 'carpool') {
+        <mat-form-field
+          ><mat-label>Pickup location</mat-label
+          ><input matInput name="pickup" [(ngModel)]="pickup" maxlength="200"
+        /></mat-form-field>
+        <mat-form-field
+          ><mat-label>Destination</mat-label
+          ><input matInput name="destination" [(ngModel)]="destination" maxlength="200"
+        /></mat-form-field>
+        <mat-form-field
+          ><mat-label>Ride type</mat-label
+          ><select matNativeControl name="listingType" [(ngModel)]="listingType">
+            <option value="">All rides</option>
+            <option value="OfferRide">Offer a Ride</option>
+            <option value="NeedRide">Need a Ride</option>
+          </select></mat-form-field
+        >
+        <mat-form-field
+          ><mat-label>Schedule</mat-label
+          ><select matNativeControl name="scheduleType" [(ngModel)]="scheduleType">
+            <option value="">All schedules</option>
+            <option value="OneTime">One-time</option>
+            <option value="Recurring">Recurring</option>
+          </select></mat-form-field
+        >
+        @if (mode === 'mine') {
+          <mat-form-field
+            ><mat-label>Status</mat-label
+            ><select matNativeControl name="status" [(ngModel)]="status">
+              <option value="">All statuses</option>
+              @for (s of ['Active', 'Closed', 'Expired', 'Archived']; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select></mat-form-field
+          >
+        }
+      }
+      <button mat-flat-button type="submit">Search</button>
+    </form>
+    <p class="meta">{{ total }} {{ total === 1 ? 'result' : 'results' }}</p>
+    <section class="card-grid" aria-label="Results">
+      @for (row of items(); track row.id) {
+        <article class="activity-card">
+          <div class="chips">
+            <span class="badge">{{ row.status }}</span>
+            @if (kind === 'notices') {
+              <span
+                class="badge"
+                [class.urgent]="asNotice(row).priority === 'Urgent'"
+                [class.important]="asNotice(row).priority === 'Important'"
+                >{{ asNotice(row).priority }}</span
+              >
+              @if (!asNotice(row).isRead) {
+                <span class="badge">Unread</span>
+              }
+              @if (asNotice(row).isPinned) {
+                <span class="badge">Pinned</span>
+              }
+            }
+            @if (kind === 'events') {
+              <span class="badge">{{
+                asEvent(row).isOfficial ? 'Official' : 'Resident organized'
+              }}</span>
+            }
+            @if (kind === 'carpool') {
+              <span class="badge">{{ label(asRide(row).listingType) }}</span>
+            }
+          </div>
+          <h2>
+            <a [routerLink]="'/' + kind + '/' + row.id">{{ heading(row) }}</a>
+          </h2>
+          @if (kind === 'events') {
+            <p class="meta">
+              {{ asEvent(row).startsAt | date: 'EEE, d MMM · h:mm a' : '+0530' }} IST ·
+              {{ asEvent(row).venue }}
+            </p>
+            <p>
+              {{ asEvent(row).goingCount }} Going · {{ asEvent(row).interestedCount }} Interested
+            </p>
+          }
+          @if (kind === 'carpool') {
+            <p class="meta">
+              {{ label(asRide(row).scheduleType) }} ·
+              {{ asRide(row).departureTime.slice(0, 5) }} IST · {{ asRide(row).seats }} seat(s)
+            </p>
+            <p class="meta">
+              {{ asRide(row).departureDate || days(asRide(row).recurringWeekdays) }}
+            </p>
+          }
+          <p>{{ row.description }}</p>
+          <a mat-button [routerLink]="'/' + kind + '/' + row.id">View Details →</a>
+        </article>
+      } @empty {
+        <p class="panel">No results found. Try different filters.</p>
+      }
+    </section>
+    <nav class="pager" aria-label="Pagination">
+      <button mat-stroked-button [disabled]="page === 1" (click)="next(-1)">Previous</button
+      ><span>Page {{ page }}</span
+      ><button mat-stroked-button [disabled]="page * pageSize >= total" (click)="next(1)">
+        Next
+      </button>
+    </nav>
+  }
+</main>

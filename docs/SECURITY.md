@@ -1,4 +1,44 @@
-# Security and operations — Releases 3 and 4
+# Security and operations — Releases 3–5
+
+## Release 5 publisher permission and operations
+
+Ordinary registration grants Resident only. NoticePublisher is seeded without assignments and is checked against current database membership and active-user state on every official notice/event write, including photos. Former publishers cannot manage their own official content after revocation; current publishers may manage all official content. Official/resident event type cannot change. No permission-management HTTP API exists; UI visibility is only a convenience.
+
+Use the existing owner-controlled private terminal/database credential. Identify the intended User UUID privately; never hardcode a mobile administrator. Commands capture the actual OS account/domain, target, action, UTC time, reason and changed/no-op result in PermissionChangeAudits. Role change and audit commit together. This audit is not tamper-proof against a database administrator.
+
+```powershell
+dotnet run --project tools/CommunityMaintenance -- publisher list
+dotnet run --project tools/CommunityMaintenance -- publisher grant USER_UUID --reason-file PRIVATE_REASON_FILE
+dotnet run --project tools/CommunityMaintenance -- publisher revoke USER_UUID --reason-file PRIVATE_REASON_FILE
+```
+
+Supply ConnectionStrings__DefaultConnection externally and protect reason files/terminal output. Grant requires an active target; revocation also works for inactive targets. Repeated operations are audited without duplicate membership. Permission and official-write transactions acquire the same publisher lock before the content lock; grants/revocations cannot race past the authorization check. Content edits and image mutations produce typed NoticeChangeAudits/EventChangeAudits with actor/action/time/version, without copying private content into logs.
+
+Notices track only each resident's own read state; no reader lists are exposed. Edits preserve read markers. Expiry and archival are enforced in queries without a worker. Events return aggregate counts/current-user participation only, never participant identities/phones/flats. Contacts default None for events; carpool publication requires explicit Call/WhatsApp/Both. These choices expose the registered mobile on detail pages only.
+
+RSVP/capacity edits/cancellation/archival use one PostgreSQL event lock. Going consumes one place; Interested does not. Unique event/user records and idempotent PUT/DELETE prevent duplicate seats. The first Going locks venue/time for later edits, including after withdrawal. Carpool expiry is checked on reads/mutations, uses Asia/Kolkata schedules, and does not represent reservations or driver verification.
+
+All new routes require active sessions, mutation header/CORS checks, no-store/nosniff, bounded filters/pages and version checks. Unknown JSON ownership/permission fields are rejected. Plain-text rendering prevents supplied HTML execution. Per-user hourly limits: events/carpool 10 creates, 30 other writes/images, 120 RSVP changes and 10 reports; notices 10 POSTs, 30 other writes and 300 read marks. All limits are local to one API process.
+
+### Activity reports
+
+Residents can report visible resident events and rides. Reports are private and idempotent per user/target; they do not automatically hide content. The existing Community commands remain unchanged. New commands:
+
+```powershell
+dotnet run --project tools/CommunityMaintenance -- activities list
+dotnet run --project tools/CommunityMaintenance -- activities archive REPORT_UUID PRIVATE_NOTE_FILE
+dotnet run --project tools/CommunityMaintenance -- activities close REPORT_UUID PRIVATE_NOTE_FILE
+```
+
+List returns up to 50 pending reports without reporter identity. Inspect the target using its authenticated detail screen, record a 1–900-character private review note, then archive or close. The target lock is shared with application writes; review updates the version and preserves history/image references. Already-reviewed reports are rejected. Verify takedown from another resident session. Official content can be managed by a deliberately granted current publisher; this does not introduce a general administrator UI.
+
+### Four-module image cleanup and rollout order
+
+ActivityImages stores notice/event references with an exclusive target constraint, three notice slots and one event cover. Existing private processing limits and metadata removal apply. Cover replacement commits a new reference before old bytes become eligible for delayed cleanup. A same-key image retry must match its content hash. Reordering preserves image identities; archive retains references.
+
+PrivateImageCleanup must check MarketplaceListingImages, CommunityPostImages and ActivityImages (both Notices and Events), including archived records. Stop old application/worker instances before enabling new uploads; an old two-module cleanup worker cannot recognize new references. Back up database and private images, apply forward schema, start the new application/worker, and verify private access. No public URLs, generic file uploads, PDFs or external storage providers were added.
+
+Release 5 verification: 53 tests passed against disposable PostgreSQL 18.7, 35 frontend tests, both builds and real desktop/mobile browser acceptance including local permission revocation and report takedown. Local development database was backed up/migrated. Production credential rotation, real SMS/HTTPS, installed iOS PWA, membership verification, backup/report operations and multi-instance coordination remain rollout tasks, not completed certifications.
 
 ## Community security and reports
 

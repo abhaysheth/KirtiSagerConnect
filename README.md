@@ -4,6 +4,10 @@ Private community application built with Angular 22, Angular Material, ASP.NET C
 
 Release 1 provides OTP registration, login, persistent sessions, Home and Profile. Release 2 adds **Resident profession** (Business, Job, Other) and Trusted Vendors. Release 3 adds the private resident Marketplace and authentication stabilization. Release 4 adds Community discussions, questions, help requests, lost/found posts and suggestions.
 
+Release 5 adds **Society Notices, Society Events and Carpool**, with dashboard summaries and Profile shortcuts. Notices require a locally assigned NoticePublisher role; registration never grants it. Events distinguish resident and official organizers, support private-by-default contacts, and enforce Going capacity atomically. Carpool supports one-time and recurring schedules in Asia/Kolkata, explicit contact sharing and owner-managed history. No push notifications, payments or bookings are included.
+
+Open Home → Society Notices / Society Events / Carpool. Notice publishers also see Manage Notices and Manage Official Events. Profile includes My Events, Events I'm Attending and My Rides. See [Release 5 handover](docs/RELEASE-5.md) and [local permission/report commands](docs/SECURITY.md).
+
 ## Community
 
 Open Home → Community, or Profile → My Posts. Posts publish immediately; only the author edits or archives them. Questions, help requests and lost/found posts can be resolved and reopened. Resolved discussions remain readable but do not accept new comments or edits. Comments support one level of replies and author-only removal; removed parents retain their replies.
@@ -24,6 +28,7 @@ Supply private API settings through environment variables or .NET user secrets:
 - For real SMS, configure `Sms__Endpoint`, `Sms__Username`, `Sms__Password` for the optional Android/SIM gateway instead. No paid service is required by the implementation.
 - Optional `Marketplace__StorageRoot`: an absolute private directory outside web roots. Defaults to the operating-system user's LocalApplicationData/KirtisagarConnect/private-marketplace.
 - Optional `Marketplace__ExpiryDays`: 1–365; default 30.
+- Optional `Carpool__ExpiryDays`: 1–365; default 30 for recurring rides. One-time rides expire at departure.
 
 Back up an existing database before applying forward migrations. Export the connection environment variable for the EF design-time factory, then run:
 
@@ -51,8 +56,8 @@ Owners can edit Active/Reserved entries, reserve/reactivate, mark Sold/Donated/F
 ## Verification
 
 ```powershell
-dotnet build KirtiSagerConnect.slnx -c Release --artifacts-path .artifacts/release3
-dotnet test KirtiSagerConnect.slnx -c Release --artifacts-path .artifacts/release3
+dotnet build KirtiSagerConnect.slnx -c Release --artifacts-path .artifacts/release5
+dotnet test KirtiSagerConnect.slnx -c Release --artifacts-path .artifacts/release5
 cd src/kirtisager-connect-web
 npm.cmd run build
 npm.cmd test -- --watch=false

@@ -28,7 +28,10 @@ const directoryRoutes: Routes = ['businesses', 'vendors'].flatMap((kind) => [
 ]);
 
 export const routes: Routes = [
-  { path: 'connection', loadComponent: () => import('./core/connection.component').then(m => m.ConnectionComponent) },
+  {
+    path: 'connection',
+    loadComponent: () => import('./core/connection.component').then((m) => m.ConnectionComponent),
+  },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'register', component: RegisterComponent, canActivate: [noAuthGuard] },
   { path: 'login', component: LoginComponent, canActivate: [noAuthGuard] },
@@ -36,21 +39,66 @@ export const routes: Routes = [
   { path: 'dashboard', component: HomeDashboardComponent, canActivate: [authGuard] },
   { path: 'profile', component: ProfileComponent, canActivate: [authGuard] },
   ...directoryRoutes,
-  ...['new', ':id/edit'].map(path => ({
-    path: 'community/' + path, canActivate: [authGuard],
-    loadComponent: () => import('./features/community/community-form.component').then(m => m.CommunityFormComponent),
+  ...['notices', 'events', 'carpool'].flatMap((kind) => [
+    ...['new', ':id/edit'].map((path) => ({
+      path: kind + '/' + path,
+      canActivate: [authGuard],
+      data: { kind },
+      loadComponent: () =>
+        import('./features/activities/activity-form.component').then(
+          (m) => m.ActivityFormComponent,
+        ),
+    })),
+    ...['manage', 'mine', 'attending', ''].map((mode) => ({
+      path: kind + (mode ? '/' + mode : ''),
+      canActivate: [authGuard],
+      data: { kind, mode: mode || 'list' },
+      loadComponent: () =>
+        import('./features/activities/activity.component').then((m) => m.ActivityComponent),
+    })),
+    {
+      path: kind + '/:id',
+      canActivate: [authGuard],
+      data: { kind, mode: 'detail' },
+      loadComponent: () =>
+        import('./features/activities/activity.component').then((m) => m.ActivityComponent),
+    },
+  ]),
+  ...['new', ':id/edit'].map((path) => ({
+    path: 'community/' + path,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/community/community-form.component').then((m) => m.CommunityFormComponent),
   })),
-  ...[['mine', 'mine'], [':id', 'detail'], ['', 'list']].map(([path, mode]) => ({
-    path: path ? 'community/' + path : 'community', canActivate: [authGuard], data: { mode },
-    loadComponent: () => import('./features/community/community.component').then(m => m.CommunityComponent),
+  ...[
+    ['mine', 'mine'],
+    [':id', 'detail'],
+    ['', 'list'],
+  ].map(([path, mode]) => ({
+    path: path ? 'community/' + path : 'community',
+    canActivate: [authGuard],
+    data: { mode },
+    loadComponent: () =>
+      import('./features/community/community.component').then((m) => m.CommunityComponent),
   })),
-  ...['new', ':id/edit'].map(path => ({
-    path: 'marketplace/' + path, canActivate: [authGuard],
-    loadComponent: () => import('./features/marketplace/marketplace-form.component').then(m => m.MarketplaceFormComponent),
+  ...['new', ':id/edit'].map((path) => ({
+    path: 'marketplace/' + path,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/marketplace/marketplace-form.component').then(
+        (m) => m.MarketplaceFormComponent,
+      ),
   })),
-  ...[['mine', 'mine'], [':id', 'detail'], ['', 'list']].map(([path, mode]) => ({
-    path: path ? 'marketplace/' + path : 'marketplace', canActivate: [authGuard], data: { mode },
-    loadComponent: () => import('./features/marketplace/marketplace.component').then(m => m.MarketplaceComponent),
+  ...[
+    ['mine', 'mine'],
+    [':id', 'detail'],
+    ['', 'list'],
+  ].map(([path, mode]) => ({
+    path: path ? 'marketplace/' + path : 'marketplace',
+    canActivate: [authGuard],
+    data: { mode },
+    loadComponent: () =>
+      import('./features/marketplace/marketplace.component').then((m) => m.MarketplaceComponent),
   })),
   { path: '**', redirectTo: 'dashboard' },
 ];

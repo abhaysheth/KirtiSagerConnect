@@ -19,7 +19,7 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = context =>
     {
-        if(context.HttpContext.Request.Path.StartsWithSegments("/api/v1/community")) {
+        if(CommunityProblemMiddleware.Applies(context.HttpContext.Request.Path)) {
             var problem=new ValidationProblemDetails(context.ModelState){Status=400,Title="One or more fields are invalid.",Type="about:blank",Instance=context.HttpContext.Request.Path};
             problem.Extensions["code"]="VALIDATION_ERROR";
             return new BadRequestObjectResult(problem){ContentTypes={"application/problem+json"}};
@@ -51,6 +51,13 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<DirectoryService>();
 builder.Services.AddScoped<MarketplaceService>();
 builder.Services.AddScoped<CommunityService>();
+builder.Services.AddScoped<PublisherPermissionService>();
+builder.Services.AddScoped<NoticeService>();
+builder.Services.AddScoped<ActivityLocks>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<CarpoolService>();
+builder.Services.AddScoped<ActivityReportService>();
+builder.Services.AddScoped<ActivityImageService>();
 builder.Services.AddScoped<CommunityImageService>();
 builder.Services.AddScoped<PrivateImageCleanup>();
 builder.Services.AddScoped<MarketplaceImageService>();

@@ -1,4 +1,22 @@
-# Current status — 4 December 2026
+# Current status — 5 December 2026
+
+## Release 5 completed implementation
+
+Release 5 phases 5.0–5.9 are implemented. Notices, Events, Carpool, audited publisher permissions, private photos/reports, maintenance operations, dashboard summaries and Profile shortcuts are available. Existing Releases 1–4 remain covered by regression tests. Work remains uncommitted; Release 4 is local commit de16687, with no push performed.
+
+Final verification: `dotnet build KirtiSagerConnect.slnx -c Release --artifacts-path .artifacts/release5 --no-restore` passed with zero warnings/errors. `dotnet test KirtiSagerConnect.slnx -c Release --artifacts-path .artifacts/release5 --no-restore` passed 53 tests against disposable PostgreSQL 18.7, including capacity races and Release 4 upgrade preservation. `npm.cmd run build` passed (408.61 kB initial bundle); `npm.cmd test -- --watch=false` passed 35 tests across six files. New tests cover authorization/revocation, private contacts, creation retries, read markers, filtering/lifecycle, carpool schedules, private images/cleanup and reporting. Existing tests retain auth, profession/vendor, Marketplace and Community coverage.
+
+The actual Chrome desktop/390px-mobile two-user journey passed publisher grant/revoke, notice creation/photo/read/unread/dashboard updates, event creation/Going/withdrawal, recurring carpool and contacts, private report/maintenance archival, archived/anonymous photo authorization and Profile shortcuts. No page errors or horizontal overflow. Dashboard/event screenshots inspected in ignored .artifacts.
+
+Defects found and fixed during verification: ASP.NET record validation attribute placement; event search parameter binding; explicit insertion of first RSVP; EF navigation fixup double-counting the new participation. Test corrections aligned report GET with 405 (no read endpoint), waited for completed notice-read requests, and used real select changes for Angular conditional-form verification. Early build errors were resolved. No unresolved test failures remain.
+
+Local activation: verified PostgreSQL 19.0 (local only; deployment target/test version remains 18). Created and checked private backup `before-release5-20261204-235625.dump`, stopped the old API/cleanup worker, and applied 20261204132057_NoticePublisherPermission, 20261204132529_SocietyNotices and 20261204135558_SocietyEventsCarpoolAndImages. Restarted API on localhost:5107 with Release 5; Angular remains on localhost:4200. No resident database reset or test fixtures in resident data; no real user was granted publisher permission.
+
+Rollout tasks remain: credential rotation, real SMS, HTTPS/public hosting, physical installed iOS PWA, resident membership/access verification, operational backups/report review and multi-instance coordination. Full implementation handover and actual contracts are in RELEASE-5.md. Earlier checkpoints below are historical.
+
+Release 4 was committed locally as de16687, authored by Abhay, on request before Release 5 development. No push was requested or performed. Release 5 implementation was approved and has started: publisher role checks, transactional local grant/revoke with audit records, and the initial notice API with read tracking, expiry, filtering, optimistic concurrency and official-change auditing. Two new forward migrations are generated but not applied locally: 20261204132057_NoticePublisherPermission and 20261204132529_SocietyNotices. No real user was granted publisher permission.
+
+Initial Release 5 checks: solution build passed with zero warnings/errors; 43 backend tests passed using the default InMemory fixture (PostgreSQL-only branches are not exercised by this run); existing Angular production build and all 22 tests passed. A notice DTO validation-binding defect found by the HTTP test was fixed. Forward SQL generated successfully. PostgreSQL 18 relational verification, notice images/UI, Events, Carpool and dashboard changes remain outstanding. See RELEASE-5.md for the approved scope and incremental status. The Release 4 uncommitted statements below are historical.
 
 Release 3 was committed and pushed to main as f3896cc (Abhay). Release 4 implementation is complete in the working tree: Community posts, comments/replies, likes, private photos, reports and owner maintenance. Contact sharing is opt-in. Release 4 has not been committed, pushed or publicly deployed.
 
