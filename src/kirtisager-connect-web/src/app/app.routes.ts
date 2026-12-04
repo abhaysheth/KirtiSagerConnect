@@ -37,6 +37,14 @@ export const routes: Routes = [
   { path: 'profile', component: ProfileComponent, canActivate: [authGuard] },
   ...directoryRoutes,
   ...['new', ':id/edit'].map(path => ({
+    path: 'community/' + path, canActivate: [authGuard],
+    loadComponent: () => import('./features/community/community-form.component').then(m => m.CommunityFormComponent),
+  })),
+  ...[['mine', 'mine'], [':id', 'detail'], ['', 'list']].map(([path, mode]) => ({
+    path: path ? 'community/' + path : 'community', canActivate: [authGuard], data: { mode },
+    loadComponent: () => import('./features/community/community.component').then(m => m.CommunityComponent),
+  })),
+  ...['new', ':id/edit'].map(path => ({
     path: 'marketplace/' + path, canActivate: [authGuard],
     loadComponent: () => import('./features/marketplace/marketplace-form.component').then(m => m.MarketplaceFormComponent),
   })),

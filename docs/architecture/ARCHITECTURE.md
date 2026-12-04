@@ -2,6 +2,12 @@
 
 **Version:** 1.0
 
+## Release 4 implementation update
+
+Community is a module in the existing monolith: Core entities/DTOs, Infrastructure services/mappings and Api controllers/middleware. CommunityService owns posts, comments, reactions and reports; CommunityImageService applies Community-specific authorization while reusing IFileStorageService/LocalFileStorageService. PrivateImageCleanup checks both modules' references. CommunityMaintenance is a local console tool, not an administrative web API.
+
+Angular adds lazy feed/detail/My Posts and create/edit routes, a reusable comment view and CommunityService. Home/Profile retain the existing navigation. New Community errors use scoped ProblemDetails, preserving older error contracts. Session validation, cookies, mutation headers and image processing reuse the established infrastructure.
+
 ## Release 3 implementation update
 
 The modular monolith now includes Marketplace. Core owns entities, DTOs and IFileStorageService. Infrastructure owns MarketplaceService, MarketplaceImageService, LocalFileStorageService and EF mappings. Api owns session/cookie enforcement, MarketplaceController, per-resident request limits and the hourly cleanup worker. Angular lazy-loads browse/detail/My Listings and create/edit components.

@@ -134,6 +134,265 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                     b.ToTable("Businesses");
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommunityPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConcurrencyVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ParentCommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId", "ClientRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("ParentCommentId", "CommunityPostId");
+
+                    b.HasIndex("CommunityPostId", "ParentCommentId", "CreatedAt", "Id");
+
+                    b.ToTable("CommunityComments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityComment_Content", "length(trim(\"Content\")) > 0 AND (\"ParentCommentId\" IS NULL OR \"ParentCommentId\" <> \"Id\")");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityContentReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CommunityCommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CommunityPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ReporterUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommunityCommentId");
+
+                    b.HasIndex("CommunityPostId");
+
+                    b.HasIndex("ReporterUserId", "CommunityCommentId")
+                        .IsUnique()
+                        .HasFilter("\"CommunityCommentId\" IS NOT NULL");
+
+                    b.HasIndex("ReporterUserId", "CommunityPostId")
+                        .IsUnique()
+                        .HasFilter("\"CommunityPostId\" IS NOT NULL");
+
+                    b.HasIndex("ReviewedAt", "CreatedAt");
+
+                    b.ToTable("CommunityContentReports", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityReport_Target", "(\"CommunityPostId\" IS NULL) <> (\"CommunityCommentId\" IS NULL) AND \"Reason\" BETWEEN 1 AND 8");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityPost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConcurrencyVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ContactPreference")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)");
+
+                    b.Property<int>("PostType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId", "ClientRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAt", "Id");
+
+                    b.HasIndex("AuthorUserId", "Status", "CreatedAt", "Id");
+
+                    b.HasIndex("PostType", "Status", "CreatedAt", "Id");
+
+                    b.ToTable("CommunityPosts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityPost_Lifecycle", "(\"Status\" = 1 AND \"ResolvedAt\" IS NULL AND \"ArchivedAt\" IS NULL) OR (\"Status\" = 2 AND \"PostType\" BETWEEN 2 AND 5 AND \"ResolvedAt\" IS NOT NULL AND \"ArchivedAt\" IS NULL) OR (\"Status\" = 3 AND \"ArchivedAt\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CommunityPost_Values", "\"PostType\" BETWEEN 1 AND 6 AND \"Status\" BETWEEN 1 AND 3 AND \"ContactPreference\" BETWEEN 0 AND 3 AND length(trim(\"Title\")) > 0 AND length(trim(\"Description\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityPostImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommunityPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("CommunityPostId", "ClientRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("CommunityPostId", "DisplayOrder")
+                        .IsUnique();
+
+                    b.ToTable("CommunityPostImages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityImage_Values", "\"DisplayOrder\" BETWEEN 0 AND 2 AND \"FileSize\" > 0 AND \"ContentType\" = 'image/jpeg'");
+                        });
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityPostReaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommunityPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CommunityPostId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("CommunityPostReactions");
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceCategory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -637,6 +896,83 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityComment", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.CommunityPost", null)
+                        .WithMany("Comments")
+                        .HasForeignKey("CommunityPostId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.CommunityComment", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCommentId", "CommunityPostId")
+                        .HasPrincipalKey("Id", "CommunityPostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityContentReport", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.CommunityComment", null)
+                        .WithMany()
+                        .HasForeignKey("CommunityCommentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.CommunityPost", null)
+                        .WithMany()
+                        .HasForeignKey("CommunityPostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityPost", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityPostImage", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.CommunityPost", null)
+                        .WithMany("Images")
+                        .HasForeignKey("CommunityPostId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityPostReaction", b =>
+                {
+                    b.HasOne("KirtiSagerConnect.Core.Entities.CommunityPost", null)
+                        .WithMany("Reactions")
+                        .HasForeignKey("CommunityPostId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KirtiSagerConnect.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceListing", b =>
                 {
                     b.HasOne("KirtiSagerConnect.Core.Entities.MarketplaceCategory", "Category")
@@ -710,6 +1046,15 @@ namespace KirtiSagerConnect.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("KirtiSagerConnect.Core.Entities.CommunityPost", b =>
+                {
+                    b.Navigation("Comments");
+
+                    b.Navigation("Images");
+
+                    b.Navigation("Reactions");
                 });
 
             modelBuilder.Entity("KirtiSagerConnect.Core.Entities.MarketplaceListing", b =>

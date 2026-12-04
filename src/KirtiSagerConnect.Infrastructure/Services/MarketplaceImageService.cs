@@ -51,11 +51,5 @@ public sealed class MarketplaceImageService(AppDbContext db,MarketplaceService l
         var image=x.Images.SingleOrDefault(i=>i.Id==imageId) ?? throw MarketplaceService.Missing();
         try {return storage.Open(image.StorageKey);} catch(FileNotFoundException) {throw MarketplaceService.Missing();}
     }
-    public async Task<int> Cleanup(CancellationToken ct) {
-        int count=0; var cutoff=clock.GetUtcNow().UtcDateTime.AddHours(-24);
-        foreach(var file in storage.Files().Where(f=>f.LastWriteUtc<cutoff)) {
-            if(!await db.MarketplaceListingImages.AnyAsync(i=>i.StorageKey==file.Key,ct)) {storage.Delete(file.Key);count++;}
-        }
-        return count;
-    }
+    public Task<int> Cleanup(CancellationToken ct) => new PrivateImageCleanup(db,storage,clock).Run(ct);
 }

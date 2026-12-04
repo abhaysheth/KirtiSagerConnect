@@ -19,6 +19,11 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = context =>
     {
+        if(context.HttpContext.Request.Path.StartsWithSegments("/api/v1/community")) {
+            var problem=new ValidationProblemDetails(context.ModelState){Status=400,Title="One or more fields are invalid.",Type="about:blank",Instance=context.HttpContext.Request.Path};
+            problem.Extensions["code"]="VALIDATION_ERROR";
+            return new BadRequestObjectResult(problem){ContentTypes={"application/problem+json"}};
+        }
         var details = context.ModelState
             .Where(kvp => kvp.Value?.Errors.Count > 0)
             .ToDictionary(
@@ -45,6 +50,9 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<DirectoryService>();
 builder.Services.AddScoped<MarketplaceService>();
+builder.Services.AddScoped<CommunityService>();
+builder.Services.AddScoped<CommunityImageService>();
+builder.Services.AddScoped<PrivateImageCleanup>();
 builder.Services.AddScoped<MarketplaceImageService>();
 builder.Services.AddSingleton<IFileStorageService, LocalFileStorageService>();
 builder.Services.AddHostedService<KirtiSagerConnect.Api.Services.MarketplaceCleanup>();
@@ -78,6 +86,7 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseMiddleware<CommunityProblemMiddleware>();
 
 app.Use(async (context, next) =>
 {

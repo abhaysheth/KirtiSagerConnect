@@ -2,6 +2,12 @@
 
 **Version:** 1.0
 
+## Release 4 schema update
+
+Forward migration 20261204050027_ResidentCommunity adds posts, comments, image references, reactions and private reports. Posts reference User; comments reference the post, User and an optional same-post parent via composite foreign key. Services enforce one-level replies. Images have unique post/order slots 0–2. Reactions are unique per post/user. Reports have exactly one post/comment target and filtered unique reporter/target indexes.
+
+Posts/comments use GUID concurrency tokens. Creation request keys plus hashes are unique per author; image request keys are unique per post. Checks constrain enums, trimmed content, lengths and status/timestamps. Status is Active=1, Resolved=2, Archived=3; no automatic expiry. Resolved is restricted to question/help/lost/found types. UTC timestamps and restrictive foreign keys preserve history. The PostgreSQL 18 upgrade test preserved all existing module records and Marketplace image references.
+
 ## Release 3 schema update
 
 Forward migration 20261128195946_ResidentMarketplace adds MarketplaceCategories (ten seeded active categories), MarketplaceListings (User owner and category foreign keys) and MarketplaceListingImages (private storage references).

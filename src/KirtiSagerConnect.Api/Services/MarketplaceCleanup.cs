@@ -5,9 +5,9 @@ public sealed class MarketplaceCleanup(IServiceScopeFactory scopes,ILogger<Marke
     protected override async Task ExecuteAsync(CancellationToken ct) {
         using var timer=new PeriodicTimer(TimeSpan.FromHours(1));
         do {
-            try { using var scope=scopes.CreateScope(); await scope.ServiceProvider.GetRequiredService<MarketplaceImageService>().Cleanup(ct); }
+            try { using var scope=scopes.CreateScope(); await scope.ServiceProvider.GetRequiredService<PrivateImageCleanup>().Run(ct); }
             catch(OperationCanceledException) when(ct.IsCancellationRequested) { break; }
-            catch(Exception) { logger.LogWarning("Marketplace file cleanup failed; it will retry next hour."); }
+            catch(Exception) { logger.LogWarning("Private image cleanup failed; it will retry next hour."); }
         } while(await timer.WaitForNextTickAsync(ct));
     }
 }

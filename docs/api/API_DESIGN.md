@@ -2,6 +2,32 @@
 
 **Version:** 1.0
 
+## Release 4 Community contracts
+
+Base /api/v1/community. All requests require active cookie authentication; writes require X-KSC-Request: 1. Responses are no-store/nosniff. Community errors use application/problem+json (status/title/detail/instance/code; validation responses include errors). Existing API error contracts remain unchanged.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /posts, /posts/mine | Feed or own history: q, filter, postType, status, page/pageSize |
+| GET | /posts/{id} | Detail with allowed contact actions, counts and likedByMe |
+| POST | /posts | postType/title/description/contactPreference/clientRequestId |
+| PUT | /posts/{id} | Editable input plus concurrencyVersion |
+| PATCH | /posts/{id}/status | status/concurrencyVersion |
+| GET | /posts/{id}/comments | Optional parentCommentId plus page/pageSize |
+| POST | /posts/{id}/comments | content/parentCommentId/clientRequestId |
+| PUT | /posts/{id}/comments/{commentId} | content/concurrencyVersion |
+| DELETE | /posts/{id}/comments/{commentId} | Logical archive; If-Match version |
+| PUT / DELETE | /posts/{id}/like | Idempotent like/unlike; returns likeCount/likedByMe |
+| POST | /posts/{id}/images | Multipart file/concurrencyVersion/clientRequestId |
+| GET / DELETE | /posts/{id}/images/{imageId} | Private image/read or reference removal; DELETE requires If-Match |
+| PUT | /posts/{id}/images/order | Complete imageIds/concurrencyVersion |
+| POST | /posts/{id}/reports | reason/optional description; private receipt |
+| POST | /posts/{id}/comments/{commentId}/reports | Report a visible comment belonging to this post |
+
+Feed filters: all/discussion/questions/help/lost-found/suggestions. Feed pages default to 12, comments to 20; both cap at 50 and page 10000. Roots and replies are separately bounded. Feeds exclude Archived; My Posts includes history. Contact preference None/Call/WhatsApp/Both defaults to None; only detail responses with explicit consent carry contactNumber.
+
+Same-key/same-payload retries return the existing resource (POST posts returns 201 with the existing Location); changed payloads return 409. Ownership comes only from the session. Unavailable/nonowned resources return 404; stale versions and invalid transitions return 409; validation 400; missing session 401; missing mutation header 403; rate limit 429 with Retry-After. New comments/edits require Active; authors can remove their comments on visible Resolved posts. Archived-parent replies remain readable as bounded threads.
+
 ## Release 3 Marketplace contracts
 
 All routes below are under /api/v1/marketplace, require an active session and return Cache-Control: no-store. Mutations require X-KSC-Request: 1. Unknown JSON fields are rejected; ownership always comes from the session.

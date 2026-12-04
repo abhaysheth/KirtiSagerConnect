@@ -1,4 +1,14 @@
-# Current status — 3 December 2026
+# Current status — 4 December 2026
+
+Release 3 was committed and pushed to main as f3896cc (Abhay). Release 4 implementation is complete in the working tree: Community posts, comments/replies, likes, private photos, reports and owner maintenance. Contact sharing is opt-in. Release 4 has not been committed, pushed or publicly deployed.
+
+Release 4 verification: 40 backend tests passed against disposable PostgreSQL 18.7, including concurrent post/comment/image retries and likes, cross-module file cleanup, private contacts and migration preservation of prior-module records. All 22 Angular tests passed. Angular production build passed; the maintenance tool build passed with zero warnings/errors. The two-user Chrome desktop/390px-mobile journey passed post/photo creation, comment/reply/removal, like, resolve/reopen, contact consent, report submission, maintenance takedown, archived photo access checks and My Posts.
+
+Initial .NET restore was blocked by sandbox networking and succeeded with permitted network access. An isolated EF update initially used a stale pre-migration assembly; rebuilding resolved the pending-model warning. No existing database was reset. See RELEASE-4.md for the phase record and remaining rollout tasks.
+
+Local activation: backed up the existing development database on 4 December 2026 and applied 20261204050027_ResidentCommunity successfully. Complete .NET solution build passed with zero warnings/errors. Release 4 code remains uncommitted.
+
+## Release 3 handover (historical)
 
 Release 2 implementation is complete at bfd0fbd, including Resident profession types, responsive cards, typography and local ProfessionTypes migration. Git was clean on main at the start of the Release 3 review.
 

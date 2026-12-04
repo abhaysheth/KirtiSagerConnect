@@ -1,0 +1,348 @@
+<main class="community">
+  <nav class="breadcrumb">
+    <a routerLink="/dashboard">Home</a> / <a routerLink="/community">Community</a>
+  </nav>
+  <header class="heading">
+    <div>
+      <h1>
+        {{ mode === 'mine' ? 'My Posts' : mode === 'detail' ? 'Community post' : 'Community' }}
+      </h1>
+      <p class="muted">Share ideas, ask questions and help your neighbours.</p>
+    </div>
+    <div class="actions">
+      <a mat-flat-button routerLink="/community/new">+ Create Post</a
+      ><a mat-flat-button routerLink="/community/mine">My Posts</a>
+    </div>
+  </header>
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() }} <button mat-button (click)="load(page)" [disabled]="busy()">Refresh</button>
+    </div>
+  }
+  @if (notice()) {
+    <p class="panel" role="status">{{ notice() }}</p>
+  }
+  @if (mode !== 'detail') {
+    <form class="panel filters" (ngSubmit)="load()">
+      <label
+        >Search<input
+          name="q"
+          [(ngModel)]="filters['q']"
+          maxlength="120"
+          placeholder="Search Community"
+      /></label>
+      <label
+        >Post type<select name="filter" [(ngModel)]="filters['filter']">
+          <option value="all">All Posts</option>
+          <option value="discussion">General Discussion</option>
+          <option value="questions">Questions</option>
+          <option value="help">Help Requests</option>
+          <option value="lost-found">Lost &amp; Found</option>
+          <option value="suggestions">Suggestions</option>
+        </select></label
+      >
+      <label
+        >Status<select name="status" [(ngModel)]="filters['status']">
+          <option value="">All visible statuses</option>
+          <option>Active</option>
+          <option>Resolved</option>
+          @if (mode === 'mine') {
+            <option>Archived</option>
+          }
+        </select></label
+      >
+      <button mat-flat-button [disabled]="loading()">Search</button>
+    </form>
+  }
+  @if (loading()) {
+    <p role="status">Loading Community…</p>
+  } @else if (mode !== 'detail') {
+    <p class="muted" aria-live="polite">{{ total() }} posts</p>
+    <div class="feed">
+      @for (p of rows(); track p.id) {
+        <article class="panel post-card">
+          <div class="author">
+            <span class="avatar" aria-hidden="true">{{ initials(p.authorName) }}</span>
+            <div>
+              <strong>{{ p.authorName }}</strong>
+              <div class="meta">{{ typeLabel(p.postType) }} · {{ age(p.createdAt) }}</div>
+            </div>
+            <span class="badge">{{ p.status }}</span>
+          </div>
+          <a class="post-link" [routerLink]="['/community', p.id]"
+            ><h2>{{ p.title }}</h2>
+            <p class="text">{{ p.description }}</p>
+            @if (p.images.length) {
+              <img class="cover" [src]="p.images[0].url" [alt]="p.title" loading="lazy" />
+            }
+          </a>
+          <div class="actions">
+            <button
+              mat-button
+              [disabled]="busy() || p.status === 'Archived'"
+              [attr.aria-pressed]="p.likedByMe"
+              (click)="like(p)"
+            >
+              {{ p.likedByMe ? 'Unlike' : 'Like' }} · {{ p.likeCount }}</button
+            ><a mat-button [routerLink]="['/community', p.id]">{{ p.commentCount }} comments</a>
+          </div>
+          @if (mode === 'mine') {
+            <div class="actions">
+              @if (p.status === 'Active') {
+                <a mat-button [routerLink]="['/community', p.id, 'edit']">Edit</a>
+                @if (canResolve(p)) {
+                  <button mat-button [disabled]="busy()" (click)="status(p, 'Resolved')">
+                    Resolve
+                  </button>
+                }
+              }
+              @if (p.status === 'Resolved') {
+                <button mat-button [disabled]="busy()" (click)="status(p, 'Active')">Reopen</button>
+              }
+              @if (p.status !== 'Archived') {
+                <button mat-button [disabled]="busy()" (click)="status(p, 'Archived')">
+                  Archive
+                </button>
+              }
+            </div>
+          }
+        </article>
+      } @empty {
+        <div class="panel">
+          <h2>No posts found</h2>
+          <p>Try another filter or start a conversation.</p>
+        </div>
+      }
+    </div>
+    @if (total() > 12) {
+      <nav class="pagination" aria-label="Community pages">
+        <button mat-button [disabled]="page === 1" (click)="load(page - 1)">Previous</button
+        ><span>Page {{ page }}</span
+        ><button mat-button [disabled]="page * 12 >= total()" (click)="load(page + 1)">Next</button>
+      </nav>
+    }
+  } @else if (post(); as p) {
+    <article class="panel">
+      <div class="author">
+        <span class="avatar" aria-hidden="true">{{ initials(p.authorName) }}</span>
+        <div>
+          <strong>{{ p.authorName }}</strong>
+          <div class="meta">
+            {{ p.createdAt | date: 'medium' }}
+            @if (p.updatedAt !== p.createdAt) {
+              · Edited
+            }
+          </div>
+        </div>
+        <span class="badge">{{ p.status }}</span>
+      </div>
+      <p class="muted">{{ typeLabel(p.postType) }}</p>
+      <h2>{{ p.title }}</h2>
+      <p class="text">{{ p.description }}</p>
+      @if (p.images.length) {
+        <img class="hero" [src]="p.images[photo()].url" [alt]="p.title" />
+        <div class="thumbnails">
+          @for (image of p.images; track image.id; let i = $index) {
+            <button
+              (click)="photo.set(i)"
+              [attr.aria-label]="'Photo ' + (i + 1)"
+              [attr.aria-pressed]="photo() === i"
+            >
+              <img [src]="image.url" alt="" />
+            </button>
+          }
+        </div>
+      }
+      @if (p.contactNumber && p.status !== 'Archived') {
+        <p class="hint">The author chose to share these contact details.</p>
+        <div class="actions">
+          @if (p.contactPreference === 'Call' || p.contactPreference === 'Both') {
+            <a mat-flat-button [href]="'tel:' + p.contactNumber">Call author</a>
+          }
+          @if (p.contactPreference === 'WhatsApp' || p.contactPreference === 'Both') {
+            <a mat-flat-button [href]="whatsapp(p)" target="_blank" rel="noopener noreferrer"
+              >WhatsApp author</a
+            >
+          }
+        </div>
+      }
+      <div class="actions">
+        <button
+          mat-button
+          [disabled]="busy() || p.status === 'Archived'"
+          [attr.aria-pressed]="p.likedByMe"
+          (click)="like(p)"
+        >
+          {{ p.likedByMe ? 'Unlike' : 'Like' }} · {{ p.likeCount }}</button
+        ><span>{{ p.commentCount }} comments</span>
+        @if (p.status !== 'Archived') {
+          <button mat-button (click)="openReport()">Report post</button>
+        }
+      </div>
+      @if (p.isOwner) {
+        <div class="actions">
+          @if (p.status === 'Active') {
+            <a mat-button [routerLink]="['/community', p.id, 'edit']">Edit post</a>
+            @if (canResolve(p)) {
+              <button mat-button [disabled]="busy()" (click)="status(p, 'Resolved')">
+                Resolve
+              </button>
+            }
+          }
+          @if (p.status === 'Resolved') {
+            <button mat-button [disabled]="busy()" (click)="status(p, 'Active')">Reopen</button>
+          }
+          @if (p.status !== 'Archived') {
+            <button mat-button [disabled]="busy()" (click)="status(p, 'Archived')">Archive</button>
+          }
+        </div>
+      }
+    </article>
+    @if (reportTarget()) {
+      <form class="panel" (ngSubmit)="report()" aria-label="Report content">
+        <h2>Report {{ reportTarget()?.commentId ? 'comment' : 'post' }}</h2>
+        <p class="hint">Your report is private. It does not automatically remove content.</p>
+        <label
+          >Reason<select name="reason" [(ngModel)]="reportReason">
+            @for (reason of reasons; track reason) {
+              <option [value]="reason">
+                {{
+                  reason === 'IllegalContent'
+                    ? 'Illegal content'
+                    : reason === 'InappropriateImage'
+                      ? 'Inappropriate photo'
+                      : reason
+                }}
+              </option>
+            }
+          </select></label
+        >
+        <label
+          >Details (optional)<textarea
+            name="reportText"
+            [(ngModel)]="reportText"
+            maxlength="1000"
+          ></textarea>
+        </label>
+        <div class="actions">
+          <button mat-flat-button [disabled]="busy()">Send report</button
+          ><button mat-button type="button" (click)="reportTarget.set(null)">Cancel</button>
+        </div>
+      </form>
+    }
+    <section class="panel">
+      <h2>Comments</h2>
+      @if (p.status === 'Active') {
+        <form (ngSubmit)="submitComment()" class="composer">
+          <label for="community-comment">{{
+            editing()
+              ? 'Edit your comment'
+              : replyTo()
+                ? 'Reply to ' + replyTo()!.authorName
+                : 'Add a comment'
+          }}</label>
+          <textarea
+            id="community-comment"
+            name="comment"
+            [(ngModel)]="commentText"
+            maxlength="1000"
+            required
+          ></textarea
+          ><span class="hint">{{ commentText.length }} / 1000</span>
+          <div class="actions">
+            <button mat-flat-button [disabled]="busy() || !commentText.trim()">
+              {{ editing() ? 'Save comment' : replyTo() ? 'Post reply' : 'Post comment' }}</button
+            ><button mat-button type="button" (click)="cancelComment()">Cancel</button>
+          </div>
+        </form>
+      } @else {
+        <p class="hint">
+          {{
+            p.status === 'Resolved'
+              ? 'This post is resolved. New comments are closed until the author reopens it.'
+              : 'This post is archived.'
+          }}
+        </p>
+      }
+      @if (commentsLoading()) {
+        <p role="status">Loading comments…</p>
+      }
+      @for (c of comments().items; track c.id) {
+        <app-community-comment
+          [item]="c"
+          [active]="p.status === 'Active'"
+          [visible]="p.status !== 'Archived'"
+          [busy]="busy()"
+          (reply)="startReply($event)"
+          (edit)="startEdit($event)"
+          (archive)="archiveComment($event)"
+          (report)="openReport($event)"
+        />
+        @if (c.replyCount) {
+          <button mat-button [disabled]="commentsLoading()" (click)="loadComments(1, c.id)">
+            View {{ c.replyCount }} replies
+          </button>
+        }
+        @if (replies()[c.id]; as thread) {
+          <div class="replies">
+            @for (reply of thread.items; track reply.id) {
+              <app-community-comment
+                [item]="reply"
+                [active]="p.status === 'Active'"
+                [visible]="p.status !== 'Archived'"
+                [busy]="busy()"
+                (edit)="startEdit($event)"
+                (archive)="archiveComment($event)"
+                (report)="openReport($event)"
+              />
+            }
+            @if (thread.total > thread.pageSize) {
+              <div class="pagination">
+                <button
+                  mat-button
+                  [disabled]="thread.page === 1 || commentsLoading()"
+                  (click)="loadComments(thread.page - 1, c.id)"
+                >
+                  Previous replies</button
+                ><span>{{ thread.page }}</span
+                ><button
+                  mat-button
+                  [disabled]="thread.page * thread.pageSize >= thread.total || commentsLoading()"
+                  (click)="loadComments(thread.page + 1, c.id)"
+                >
+                  Next replies
+                </button>
+              </div>
+            }
+          </div>
+        }
+      } @empty {
+        <p class="muted">No comments yet.</p>
+      }
+      @if (comments().total > comments().pageSize) {
+        <nav class="pagination" aria-label="Comment pages">
+          <button
+            mat-button
+            [disabled]="comments().page === 1 || commentsLoading()"
+            (click)="loadComments(comments().page - 1)"
+          >
+            Previous comments</button
+          ><span>Page {{ comments().page }}</span
+          ><button
+            mat-button
+            [disabled]="
+              comments().page * comments().pageSize >= comments().total || commentsLoading()
+            "
+            (click)="loadComments(comments().page + 1)"
+          >
+            Next comments
+          </button>
+        </nav>
+      }
+    </section>
+  }
+  <p class="guidelines">
+    Be respectful. No harassment, threats, spam, scams, illegal content, inappropriate photos or
+    sharing another person's private information without permission.
+  </p>
+</main>

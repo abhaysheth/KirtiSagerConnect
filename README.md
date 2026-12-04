@@ -2,7 +2,15 @@
 
 Private community application built with Angular 22, Angular Material, ASP.NET Core 10, EF Core 10 and PostgreSQL (deployment target: 18).
 
-Release 1 provides OTP registration, login, persistent sessions, Home and Profile. Release 2 adds **Resident profession** (Business, Job, Other) and Trusted Vendors. Release 3 adds the private resident Marketplace and authentication stabilization.
+Release 1 provides OTP registration, login, persistent sessions, Home and Profile. Release 2 adds **Resident profession** (Business, Job, Other) and Trusted Vendors. Release 3 adds the private resident Marketplace and authentication stabilization. Release 4 adds Community discussions, questions, help requests, lost/found posts and suggestions.
+
+## Community
+
+Open Home → Community, or Profile → My Posts. Posts publish immediately; only the author edits or archives them. Questions, help requests and lost/found posts can be resolved and reopened. Resolved discussions remain readable but do not accept new comments or edits. Comments support one level of replies and author-only removal; removed parents retain their replies.
+
+Like/Unlike is idempotent. Contacts are private by default; an explicit Call/WhatsApp choice shares the registered mobile on the post's detail screen. Up to three optional photographs use the same private storage and image processing as Marketplace. Cleanup checks both modules before removing unreferenced files.
+
+Report Post/Comment creates a private report for the sole owner, without automatic content removal or an admin dashboard. The local maintenance command and review procedure are documented in [SECURITY.md](docs/SECURITY.md). See [Release 4 handover](docs/RELEASE-4.md) for contracts and verification.
 
 ## Local development
 

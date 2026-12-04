@@ -1,4 +1,37 @@
-# Security and operations — Release 3
+# Security and operations — Releases 3 and 4
+
+## Community security and reports
+
+All Community routes validate an active session and user. Cookie mutations require X-KSC-Request: 1 and restricted CORS. Community returns ProblemDetails; earlier endpoint response contracts are preserved. Server DTOs reject unknown ownership fields. No-store and nosniff apply to Community JSON and photos.
+
+Post contacts default to None. Only explicit Call/WhatsApp/Both consent exposes the registered mobile on detail responses; feed/comment responses contain no phone or exact residence. Author names come from the existing resident profile. Resolved posts remain readable; archived posts/comments/images are inaccessible to other residents. Only comment authors edit/remove their comments, including on posts they do not own. Removed parents retain replies and use redacted placeholders.
+
+Post-scoped PostgreSQL advisory locks serialize lifecycle-sensitive changes, comments, likes and photos. GUID version checks reject stale writes. Unique request keys and hashes prevent duplicate posts/comments/images on matching retries; mismatched retry payloads return 409. Likes use a unique (post,user) key and idempotent PUT/DELETE.
+
+Community photographs reuse the existing decoder and private storage root, with three slots (0–2) instead of five. Shared cleanup checks BOTH MarketplaceListingImages and CommunityPostImages before deleting an orphan older than 24 hours. Apply the new schema before activating the updated worker. Back up the database and shared private directory together.
+
+Per-user limits per hour in one API process: 10 new posts, 30 other post writes, 60 comment writes, 120 like changes, 30 image writes and 10 reports. Invalid submissions may consume capacity. Multi-instance deployment needs coordinated limits. Report reasons/descriptions and reporter identity are not exposed in ordinary post/comment responses; reports do not automatically hide content.
+
+### Owner-operated report review and takedown
+
+Use a trusted private terminal on the owner-controlled host. Supply ConnectionStrings__DefaultConnection externally; never put credentials into command arguments, source control or screenshots. Restrict access to the terminal, output and note files.
+
+1. Review up to 50 oldest unreviewed reports:
+
+   `dotnet run --project tools/CommunityMaintenance -- list`
+
+2. Inspect the target via its authenticated Community detail screen. Save a concise review decision (maximum 990 characters) in a private UTF-8 note file outside Git.
+3. To archive the reported post/comment and record the decision:
+
+   `dotnet run --project tools/CommunityMaintenance -- archive REPORT_UUID PRIVATE_NOTE_FILE`
+
+   To record review without content removal, use `close` instead of `archive`.
+
+4. Verify visibility from a different resident session. Post archival hides its detail/comments/photos; comment archival shows a removed placeholder and preserves replies. Record follow-up evidence privately.
+
+The command uses the private database connection, shares the post lock with application writes, updates concurrency versions and stores ReviewedAt/ResolutionNote. Already reviewed reports are rejected. It exposes no web admin endpoint, prints no connection credentials and retains historical rows/image references. The two-user synthetic browser acceptance journey exercised report submission, this command and subsequent 404 visibility checks.
+
+Before resident rollout, define who reviews reports, how frequently and how urgent issues are escalated. Local implementation does not establish an operational response guarantee or automated moderation.
 
 ## Authentication and privacy
 

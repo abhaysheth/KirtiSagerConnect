@@ -10,6 +10,11 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<CommunityPost> CommunityPosts => Set<CommunityPost>();
+    public DbSet<CommunityComment> CommunityComments => Set<CommunityComment>();
+    public DbSet<CommunityPostImage> CommunityPostImages => Set<CommunityPostImage>();
+    public DbSet<CommunityPostReaction> CommunityPostReactions => Set<CommunityPostReaction>();
+    public DbSet<CommunityContentReport> CommunityContentReports => Set<CommunityContentReport>();
     public DbSet<MarketplaceListing> MarketplaceListings => Set<MarketplaceListing>();
     public DbSet<MarketplaceCategory> MarketplaceCategories => Set<MarketplaceCategory>();
     public DbSet<MarketplaceListingImage> MarketplaceListingImages => Set<MarketplaceListingImage>();

@@ -2,6 +2,8 @@
 
 Implementation approved and completed in the working tree. Baseline: main at bfd0fbd. Handover updated 3 December 2026.
 
+Source-control update, 4 December 2026: committed as f3896cc, authored by Abhay, and successfully pushed to origin/main before Release 4 began. The statements below about uncommitted work describe the original handover.
+
 ## Delivered and verified
 
 - Phases 3.0–3.3: atomic PostgreSQL OTP consumption, offline-session retry, profession regression coverage; Marketplace entities, ten seeded categories, forward migration, authenticated APIs and private image storage.
